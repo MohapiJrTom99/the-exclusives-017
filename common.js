@@ -84,7 +84,7 @@ $("#sendBtn").onclick = () => {
   msg += "Name: " + name + "\nType: " + mode + "\n";
   if (mode === "Delivery") msg += "Address: " + addr + "\n";
   if (note) msg += "Notes: " + note + "\n";
-  msg += "\nPlease confirm my order and send the QR code so I can pay online.";
+  msg += "\nPlease confirm my order and total, then I will pay online.";
   window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
 };
 
