@@ -313,3 +313,13 @@ button{font-family:inherit;cursor:pointer}
 
 .inst-dl{margin:10px 0 8px}
 .inst-how{font-size:.82rem;color:var(--muted);margin-bottom:8px}
+
+/* android download card */
+.inst-card.inst-android{border-top:4px solid var(--red);display:flex;flex-direction:column;text-align:center;justify-content:center}
+.inst-android .inst-head{justify-content:center}
+.inst-android .inst-lead{color:var(--muted);font-size:.92rem;margin:2px 0 14px}
+.inst-android .inst-dl{margin:0 0 12px}
+.inst-android .inst-dl .btn{display:block;width:100%;text-align:center;padding:16px 18px;font-size:1rem}
+.inst-android .inst-btn{width:100%}
+.inst-android .inst-how{margin:0 0 8px}
+.inst-android .inst-dl .btn{font-size:.86rem;letter-spacing:.03em;padding:16px 8px;white-space:nowrap}
