@@ -192,3 +192,8 @@ renderCart();
   window.addEventListener("online", fixAll);
   window.addEventListener("load", () => setTimeout(fixAll, 2500));
 })();
+
+/* Install as an app + works when the signal drops */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
