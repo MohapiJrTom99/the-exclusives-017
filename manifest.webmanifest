@@ -51,5 +51,39 @@
         }
       ]
     }
+  ],
+  "categories": [
+    "food",
+    "shopping"
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/home.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Home"
+    },
+    {
+      "src": "screenshots/menu.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Menu"
+    },
+    {
+      "src": "screenshots/pay.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "How to pay"
+    },
+    {
+      "src": "screenshots/bakery.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Bakery and cakes"
+    }
   ]
 }
