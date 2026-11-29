@@ -197,3 +197,21 @@ renderCart();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
+
+/* Install button (Android Chrome) + hide the install section inside the app */
+(function () {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const sec = document.getElementById("install");
+  if (standalone && sec) sec.style.display = "none";
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); deferred = e;
+    const b = document.getElementById("installBtn"); if (b) b.hidden = false;
+  });
+  const b = document.getElementById("installBtn");
+  if (b) b.addEventListener("click", async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice; deferred = null; b.hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { if (sec) sec.style.display = "none"; });
+})();
