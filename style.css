@@ -310,3 +310,6 @@ button{font-family:inherit;cursor:pointer}
 .inst-note{font-size:.82rem;color:var(--muted);font-style:italic}
 .bakery .inst-head h3{font-family:'Fredoka','Montserrat',sans-serif;font-weight:600}
 @media(max-width:720px){.inst-grid{grid-template-columns:1fr}}
+
+.inst-dl{margin:10px 0 8px}
+.inst-how{font-size:.82rem;color:var(--muted);margin-bottom:8px}
