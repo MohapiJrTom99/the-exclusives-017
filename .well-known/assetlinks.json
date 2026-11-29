@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "za.co.theexclusives017.app",
+        "sha256_cert_fingerprints": ["01:31:B2:BC:E5:50:FD:75:59:A1:67:91:F9:15:9F:87:B6:59:7D:3A:87:6B:5E:BF:B9:9C:FB:87:7C:4B:EC:4A"]
+      }
+    }]
