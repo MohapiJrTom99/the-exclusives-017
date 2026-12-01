@@ -280,6 +280,7 @@
         </div>
       </div>
       <div class="field"><label for="cName">Your name</label><input id="cName" type="text" placeholder="e.g. Thabo" autocomplete="name"></div>
+      <div class="field"><label for="cPhone">Your phone number (optional)</label><input id="cPhone" type="tel" placeholder="e.g. 082 123 4567" autocomplete="tel"></div>
       <div class="field" id="addrField" hidden><label for="cAddr">Delivery address</label><input id="cAddr" type="text" placeholder="Street, area" autocomplete="street-address"></div>
       <div class="field"><label for="cNote">Notes (date needed, extras)</label><textarea id="cNote" rows="2" placeholder="e.g. Needed for Saturday morning"></textarea></div>
       <button class="btn btn-black full" id="sendBtn">Send order on WhatsApp</button>
@@ -291,6 +292,10 @@
 <div class="lightbox" id="lightbox"><img id="lbImg" alt=""></div>
 <div class="toast" id="toast"></div>
 
+<script src="firebase-config.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="orders.js"></script>
 <script src="common.js"></script>
 <script src="bakery.js"></script>
 </body>

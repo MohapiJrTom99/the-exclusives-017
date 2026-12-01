@@ -77,11 +77,23 @@ $("#sendBtn").onclick = () => {
   const note = $("#cNote").value.trim();
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
+  const phone = ($("#cPhone") ? $("#cPhone").value.trim() : "");
   let total = 0;
-  let msg = "*NEW ORDER - The Exclusives 017*\n\n";
+  cart.forEach((it) => { total += it.c * it.q; });
+  /* save to the owner's order list (if switched on); never blocks WhatsApp */
+  let ref = null;
+  try {
+    if (window.exOrders) ref = window.exOrders.save({
+      name: name, phone: phone, mode: mode, address: addr, note: note, total: total,
+      items: cart.map((it) => ({ n: it.n, q: it.q, c: it.c })),
+      site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
+    });
+  } catch (e) {}
+  total = 0;
+  let msg = "*NEW ORDER - The Exclusives 017*\n" + (ref ? "Order ref: " + ref + "\n" : "") + "\n";
   cart.forEach((it) => { total += it.c * it.q; msg += it.q + " x " + it.n + " - " + money(it.c * it.q) + "\n"; });
   msg += "\n*Total: " + money(total) + "* (delivery fee not included)\n";
-  msg += "Name: " + name + "\nType: " + mode + "\n";
+  msg += "Name: " + name + "\n" + (phone ? "Phone: " + phone + "\n" : "") + "Type: " + mode + "\n";
   if (mode === "Delivery") msg += "Address: " + addr + "\n";
   if (note) msg += "Notes: " + note + "\n";
   msg += "\nPlease confirm my order and total, then I will pay online.";

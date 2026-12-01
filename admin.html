@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b0b">
+<title>Orders | The Exclusives 017</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--red:#e10613;--black:#0b0b0b;--card:#17171a;--line:#2a2a2f;--text:#f3f3f3;--muted:#a0a0a8;--gold:#f5b82e;--green:#22b573}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--black);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;min-height:100vh;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:1rem;letter-spacing:.06em;text-transform:uppercase;margin-right:auto}
+.top h1 span{color:var(--red)}
+.ghost{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 12px;font-size:.85rem}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+/* login */
+.login{max-width:380px;margin:12vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 22px}
+.login h2{font-size:1.25rem;margin-bottom:4px}
+.login p{color:var(--muted);font-size:.9rem;margin-bottom:18px}
+.login label{display:block;font-size:.8rem;color:var(--muted);margin:12px 0 5px}
+.login input{width:100%;background:#0e0e10;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:13px;font-size:1rem}
+.login input:focus{outline:2px solid var(--red);border-color:transparent}
+.primary{width:100%;margin-top:18px;background:var(--red);color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;font-size:1rem}
+.err{color:#ff7b7b;font-size:.88rem;margin-top:12px;min-height:1.2em}
+/* summary */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.sum b{display:block;font-size:1.35rem}
+.sum small{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.sum .hot b{color:var(--gold)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:10px;font-weight:600;font-size:.88rem}
+.tabs button.on{background:#fff;color:#000;border-color:#fff}
+.empty{text-align:center;color:var(--muted);padding:50px 10px}
+/* order card */
+.o{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:14px;margin-bottom:12px}
+.o.s-paid{border-left-color:#4aa3ff}.o.s-preparing{border-left-color:#ff9f43}.o.s-ready{border-left-color:var(--green)}.o.s-done{border-left-color:#555;opacity:.75}.o.s-cancelled{border-left-color:#aa3b3b;opacity:.6}
+.o.fresh{animation:flash 2.2s ease}
+@keyframes flash{0%{background:#3a2f0a}100%{background:var(--card)}}
+.row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ref{font-weight:800;letter-spacing:.04em}
+.pill{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:999px;background:#2a2a2f}
+.pill.new{background:var(--gold);color:#000}
+.when{margin-left:auto;color:var(--muted);font-size:.8rem}
+.who{margin-top:8px;font-size:1.05rem;font-weight:700}
+.meta{color:var(--muted);font-size:.9rem;margin-top:2px}
+.meta a{color:#7ec8ff}
+.items{margin:10px 0;padding:10px 12px;background:#0e0e10;border-radius:9px;font-size:.93rem}
+.items li{list-style:none;display:flex;gap:8px;padding:2px 0}
+.items li span:first-child{color:var(--gold);font-weight:700;min-width:28px}
+.note{background:#2b2410;border:1px dashed #6b5a1c;border-radius:9px;padding:8px 10px;font-size:.9rem;margin-bottom:10px}
+.tot{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem;margin-bottom:10px}
+.tot small{color:var(--muted);font-weight:400}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{background:#0e0e10;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:10px 4px;font-size:.8rem;font-weight:600}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.acts a,.acts button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:8px 12px;font-size:.82rem;text-decoration:none}
+.acts .wa{border-color:#1f7a50;color:#4be0a0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>The Exclusives <span>017</span> &middot; Orders</h1>
+  <button class="ghost" id="outBtn" hidden>Log out</button>
+</header>
+
+<!-- LOGIN -->
+<form class="login" id="loginBox" autocomplete="on">
+  <h2>Owner login</h2>
+  <p>Only the owner can see the orders.</p>
+  <label for="em">Email</label>
+  <input id="em" type="email" autocomplete="username" required>
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" required>
+  <button class="primary" type="submit" id="inBtn">Log in</button>
+  <p class="err" id="err" role="alert"></p>
+</form>
+
+<!-- ORDERS -->
+<main class="wrap" id="app" hidden>
+  <div class="sum">
+    <div class="hot"><b id="sNew">0</b><small>New</small></div>
+    <div><b id="sToday">0</b><small>Today</small></div>
+    <div><b id="sMoney">R0</b><small>Today's total</small></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="active" class="on">Active</button>
+    <button data-t="done">Done</button>
+    <button data-t="all">All</button>
+  </div>
+  <div id="list"></div>
+  <p class="empty" id="empty" hidden>No orders here yet.</p>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const cfg = window.FIREBASE_CONFIG;
+  const err = $("#err");
+  if (!window.firebase || !cfg || !cfg.projectId || /PASTE/.test(cfg.apiKey || "")) {
+    err.textContent = "The order list is not set up yet. Add the Firebase settings first.";
+    $("#inBtn").disabled = true;
+    return;
+  }
+  firebase.initializeApp(cfg);
+  const auth = firebase.auth(), db = firebase.firestore();
+
+  const STATUS = [["new", "New"], ["paid", "Paid"], ["preparing", "Preparing"], ["ready", "Ready"]];
+  const LABEL = { new: "New", paid: "Paid", preparing: "Preparing", ready: "Ready", done: "Done", cancelled: "Cancelled" };
+  const money = (c) => "R" + (c / 100).toFixed(2).replace(/\.00$/, "");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
+
+  let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
+
+  /* ---- login ---- */
+  $("#loginBox").addEventListener("submit", (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {}
+    $("#inBtn").disabled = true;
+    auth.signInWithEmailAndPassword($("#em").value.trim(), $("#pw").value)
+      .catch(() => { err.textContent = "Wrong email or password. Please try again."; })
+      .finally(() => { $("#inBtn").disabled = false; });
+  });
+  $("#outBtn").onclick = () => auth.signOut();
+
+  auth.onAuthStateChanged((u) => {
+    if (!u) {
+      if (unsub) { unsub(); unsub = null; }
+      orders = []; first = true;
+      $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
+      $("#pw").value = "";
+      return;
+    }
+    $("#loginBox").hidden = true; $("#app").hidden = false; $("#outBtn").hidden = false;
+    start();
+  });
+
+  function start() {
+    if (unsub) unsub();
+    unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
+      const added = [];
+      snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
+      orders = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
+      render(added);
+      if (added.length) alertNew(added.length);
+      first = false;
+    }, (e) => {
+      /* signed in with a password that is not the owner's */
+      auth.signOut().then(() => { err.textContent = "This account is not allowed to see the orders."; });
+    });
+  }
+
+  /* ---- alert for a new order ---- */
+  function alertNew(n) {
+    try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try {
+      if (audio) {
+        [880, 1175].forEach((f, i) => {
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.frequency.value = f; o.connect(g); g.connect(audio.destination);
+          const t = audio.currentTime + i * 0.18;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          o.start(t); o.stop(t + 0.18);
+        });
+      }
+    } catch (e) {}
+    const t = $("#toast"); t.textContent = n === 1 ? "New order!" : n + " new orders!"; t.hidden = false;
+    setTimeout(() => { t.hidden = true; }, 3500);
+  }
+
+  /* ---- render ---- */
+  function when(o) {
+    const d = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : null;
+    if (!d) return "just now";
+    const mins = Math.round((Date.now() - d.getTime()) / 60000);
+    const hm = d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" });
+    const same = d.toDateString() === new Date().toDateString();
+    const when = same ? "Today " + hm : d.toLocaleDateString("en-ZA", { day: "numeric", month: "short" }) + " " + hm;
+    return mins >= 0 && mins < 60 ? when + " (" + (mins < 1 ? "now" : mins + " min ago") + ")" : when;
+  }
+
+  function render(fresh) {
+    fresh = fresh || [];
+    const todayStr = new Date().toDateString();
+    const isToday = (o) => o.createdAt && o.createdAt.toDate && o.createdAt.toDate().toDateString() === todayStr;
+    const todays = orders.filter((o) => isToday(o) && o.status !== "cancelled");
+    $("#sNew").textContent = orders.filter((o) => o.status === "new").length;
+    $("#sToday").textContent = todays.length;
+    $("#sMoney").textContent = money(todays.reduce((a, o) => a + (o.total || 0), 0));
+
+    const shown = orders.filter((o) =>
+      tab === "all" ? true : tab === "done" ? (o.status === "done" || o.status === "cancelled") : !(o.status === "done" || o.status === "cancelled"));
+    $("#empty").hidden = shown.length > 0;
+    $("#list").innerHTML = shown.map((o) => card(o, fresh.includes(o.id))).join("");
+    document.title = (orders.filter((o) => o.status === "new").length ? "(" + orders.filter((o) => o.status === "new").length + ") " : "") + "Orders | The Exclusives 017";
+  }
+
+  function card(o, fresh) {
+    const items = (o.items || []).map((i) => "<li><span>" + esc(i.q) + "&times;</span><span>" + esc(i.n) + "</span></li>").join("");
+    const wa = waNum(o.phone);
+    const phone = o.phone ? '<a href="tel:' + esc(o.phone.replace(/[^\d+]/g, "")) + '">' + esc(o.phone) + "</a>" : "No phone given";
+    const seg = STATUS.map(([k, l]) => '<button data-id="' + esc(o.id) + '" data-s="' + k + '" class="' + (o.status === k ? "on" : "") + '">' + l + "</button>").join("");
+    const msg = encodeURIComponent("Hi " + (o.name || "") + ", this is The Exclusives 017 about your order " + (o.ref || o.id) + ".");
+    return '<article class="o s-' + esc(o.status) + (fresh ? " fresh" : "") + '">' +
+      '<div class="row1"><span class="ref">' + esc(o.ref || o.id) + '</span><span class="pill ' + esc(o.status) + '">' + esc(LABEL[o.status] || o.status) + '</span><span class="pill">' + (o.site === "bakery" ? "Bakery" : "Eats") + '</span><span class="when">' + esc(when(o)) + "</span></div>" +
+      '<div class="who">' + esc(o.name) + "</div>" +
+      '<div class="meta">' + phone + " &middot; " + (o.mode === "Delivery" ? "Delivery" : "Collection") + "</div>" +
+      (o.mode === "Delivery" && o.address ? '<div class="meta">' + esc(o.address) + "</div>" : "") +
+      '<ul class="items">' + items + "</ul>" +
+      (o.note ? '<div class="note"><b>Note:</b> ' + esc(o.note) + "</div>" : "") +
+      '<div class="tot"><span>Total <small>(delivery fee not included)</small></span><b>' + money(o.total || 0) + "</b></div>" +
+      '<div class="seg">' + seg + "</div>" +
+      '<div class="acts">' +
+        (wa ? '<a class="wa" href="https://wa.me/' + wa + "?text=" + msg + '" target="_blank" rel="noopener">WhatsApp customer</a>' : "") +
+        '<button data-id="' + esc(o.id) + '" data-s="done">Mark done</button>' +
+        (o.status === "cancelled" ? "" : '<button data-id="' + esc(o.id) + '" data-s="cancelled">Cancel order</button>') +
+      "</div></article>";
+  }
+
+  /* ---- actions ---- */
+  $("#list").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-s]"); if (!b) return;
+    const s = b.dataset.s, id = b.dataset.id;
+    if (s === "cancelled" && !confirm("Cancel this order?")) return;
+    db.collection("orders").doc(id).update({ status: s, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .catch(() => alert("Could not update. Check your internet and try again."));
+  });
+  $("#tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-t]"); if (!b) return;
+    tab = b.dataset.t;
+    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    render();
+  });
+  setInterval(() => { if (orders.length) render(); }, 60000);
+})();
+</script>
+</body>
+</html>
