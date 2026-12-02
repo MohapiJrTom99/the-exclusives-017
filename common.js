@@ -16,9 +16,16 @@ let cart = [];
 try { cart = JSON.parse(localStorage.getItem("ex017cart") || "[]"); } catch (e) { cart = []; }
 const save = () => { try { localStorage.setItem("ex017cart", JSON.stringify(cart)); } catch (e) {} };
 
-/* ---- Stock: items the owner marks "Sold out" in the admin page ---- */
+/* ---- Stock: quantities the owner sets in the admin page ----
+   No number = no limit. 0 = sold out. A number = that many left. */
 const stockWatch = [];
-function isOut(name) { return !!(window.exStock && window.exStock.has(name)); }
+function stockId(n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+function stockQty(name) {
+  const m = window.exStock; if (!m) return undefined;
+  const v = m.get(stockId(name));
+  return typeof v === "number" ? Math.max(0, v) : undefined;
+}
+function isOut(name) { const q = stockQty(name); return q !== undefined && q <= 0; }
 function exWatch(btn, name, row) {
   const label = btn.textContent;
   const apply = () => {
@@ -44,6 +51,8 @@ function toast(t) {
 
 function addToCart(name, price) {
   const f = cart.find((x) => x.n === name);
+  const left = stockQty(name);
+  if (left !== undefined && (f ? f.q : 0) >= left) { toast(left <= 0 ? "Sorry, " + name + " is sold out" : "Only " + left + " left of " + name); return; }
   if (f) f.q++; else cart.push({ n: name, c: cents(price), q: 1 });
   save(); renderCart(); toast("Added to your order");
   const b = $("#cartBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
@@ -63,7 +72,11 @@ function renderCart() {
     r.querySelector(".qty span").textContent = it.q;
     const [minus, plus] = r.querySelectorAll("button");
     minus.onclick = () => { it.q--; if (it.q <= 0) cart.splice(i, 1); save(); renderCart(); };
-    plus.onclick = () => { it.q++; save(); renderCart(); };
+    plus.onclick = () => {
+      const left = stockQty(it.n);
+      if (left !== undefined && it.q >= left) { toast("Only " + left + " left of " + it.n); return; }
+      it.q++; save(); renderCart();
+    };
     wrap.appendChild(r);
   });
   $("#cartCount").textContent = count;
@@ -93,8 +106,12 @@ $("#sendBtn").onclick = () => {
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
   const phone = ($("#cPhone") ? $("#cPhone").value.trim() : "");
-  const gone = cart.filter((it) => isOut(it.n));
-  if (gone.length) { toast("Sorry, " + gone[0].n + " is sold out. Please remove it from your order."); return; }
+  const gone = cart.find((it) => { const q = stockQty(it.n); return q !== undefined && it.q > q; });
+  if (gone) {
+    const q = stockQty(gone.n);
+    toast(q <= 0 ? "Sorry, " + gone.n + " is sold out. Please remove it from your order." : "Sorry, only " + q + " left of " + gone.n + ". Please lower the number.");
+    return;
+  }
   let total = 0;
   cart.forEach((it) => { total += it.c * it.q; });
   /* save to the owner's order list (if switched on); never blocks WhatsApp */
@@ -177,6 +194,8 @@ function createMenu(opts) {
         const p = row.querySelector("p"); if (it.d) p.textContent = it.d; else p.remove();
         row.querySelector(".price").textContent = money(cents(it.p));
         const addBtn = row.querySelector(".add");
+        const leftQ = stockQty(it.cartName || it.n);
+        if (leftQ !== undefined && leftQ > 0 && leftQ <= 5) { const lf = document.createElement("span"); lf.className = "left"; lf.textContent = "Only " + leftQ + " left"; row.querySelector(".info").appendChild(lf); }
         if (isOut(it.cartName || it.n)) { row.classList.add("soldout"); addBtn.disabled = true; addBtn.classList.add("out"); addBtn.textContent = "Sold out"; }
         else addBtn.onclick = () => addToCart(it.cartName || it.n, it.p);
         grid.appendChild(row);

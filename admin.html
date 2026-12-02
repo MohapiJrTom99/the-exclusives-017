@@ -71,6 +71,16 @@ a{color:inherit}
 .chips{display:flex;gap:8px;margin-bottom:12px}
 .chips button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600}
 .chips button.on{background:#fff;color:#000;border-color:#fff}
+.srow .nm b{display:block}
+.qctl{display:flex;align-items:center;gap:6px}
+.qctl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#0e0e10;color:var(--text);font-size:1.25rem;font-weight:700}
+.qctl input{width:62px;height:40px;text-align:center;background:#0e0e10;border:1px solid var(--line);color:var(--text);border-radius:10px;font-size:1.05rem;font-weight:700}
+.qctl input:focus{outline:2px solid var(--red);border-color:transparent}
+.srow.out .qctl input{border-color:#7a2a2a;color:#ff8a8a}
+.srow.low .qctl input{border-color:#8a6a1a;color:var(--gold)}
+.tag0{font-size:.72rem;font-weight:800;color:#ff8a8a;text-transform:uppercase;letter-spacing:.04em}
+.taglow{font-size:.72rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+.linkbtn{background:none;border:0;color:#7ec8ff;text-decoration:underline;font:inherit;padding:0;margin-left:4px}
 .sgroup{margin:18px 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}
 .scat{margin:12px 0 6px;font-weight:700;color:var(--muted);font-size:.9rem}
 .srow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -129,14 +139,15 @@ a{color:inherit}
   <div id="stockView" hidden>
     <div class="sum">
       <div class="hot"><b id="stOut">0</b><small>Sold out</small></div>
-      <div><b id="stIn">0</b><small>Available</small></div>
-      <div><button class="ghost resetbtn" id="stReset" style="width:100%;padding:12px 4px">Mark all available</button></div>
+      <div><b id="stIn">0</b><small>In stock</small></div>
+      <div><b id="stNone">0</b><small>No limit</small></div>
     </div>
-    <p class="hint">Tap the button next to an item to switch it between <b>Available</b> and <b>Sold out</b>. Customers see the change straight away and cannot order sold out items.</p>
+    <p class="hint">Type how many you have of each item, or use <b>&minus;</b> and <b>+</b>. At <b>0</b> the item shows <b>Sold out</b> on the website. Leave it empty if you don't count it. When you mark an order as <b>Paid</b>, the quantities go down by themselves. <button class="linkbtn" id="stReset">Clear all quantities</button></p>
     <input class="search" id="stSearch" type="search" placeholder="Search an item...">
     <div class="chips" id="stChips">
       <button data-f="all" class="on">All items</button>
-      <button data-f="out">Sold out only</button>
+      <button data-f="low">Low (5 or less)</button>
+      <button data-f="out">Sold out</button>
     </div>
     <div id="stockList"></div>
     <p class="empty" id="stEmpty" hidden>No items found.</p>
@@ -168,7 +179,7 @@ a{color:inherit}
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
-  let stockOut = new Set(), items = [], stockUnsub = null, stFilter = "all", stQuery = "";
+  let stockQ = {}, items = [], stockUnsub = null, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -280,6 +291,8 @@ a{color:inherit}
   }
 
   /* ---- stock ---- */
+  const sid = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const stockRef = () => db.collection("stock").doc("status");
   function parseMenu(txt, site) {
     const data = txt.split("/* ===================== CODE BELOW")[0];
     const d = new Function(data + "\nreturn {MENU: typeof MENU !== 'undefined' ? MENU : [], SPECIAL: typeof SPECIAL !== 'undefined' ? SPECIAL : [], PLATTERS: typeof PLATTERS !== 'undefined' ? PLATTERS : [], BUCKETS: typeof BUCKETS !== 'undefined' ? BUCKETS : []};")();
@@ -294,45 +307,73 @@ a{color:inherit}
     return Promise.all(["app.js", "bakery.js"].map((f) => fetch(f, { cache: "no-cache" }).then((r) => r.text())))
       .then((t) => {
         const seen = {};
-        items = parseMenu(t[0], "Eats").concat(parseMenu(t[1], "Bakery")).filter((i) => !seen[i.key] && (seen[i.key] = 1));
+        items = parseMenu(t[0], "Eats").concat(parseMenu(t[1], "Bakery")).filter((i) => { i.id = sid(i.key); return !seen[i.id] && (seen[i.id] = 1); });
         renderStock();
       }).catch(() => { $("#stEmpty").hidden = false; $("#stEmpty").textContent = "Could not load the menu. Check your internet and refresh."; });
   }
   function startStock() {
     if (!items.length) loadItems();
     if (stockUnsub) stockUnsub();
-    stockUnsub = db.collection("stock").doc("status").onSnapshot((s) => {
-      stockOut = new Set((s.exists && s.data().out) || []);
-      renderStock();
+    stockUnsub = stockRef().onSnapshot((s) => {
+      stockQ = (s.exists && s.data().qty) || {};
+      if (!document.activeElement || document.activeElement.tagName !== "INPUT" || document.activeElement.id === "stSearch") renderStock();
+      else renderCounts();
     }, () => {});
+  }
+  const qOf = (i) => (typeof stockQ[i.id] === "number" ? Math.max(0, stockQ[i.id]) : null);
+  function renderCounts() {
+    $("#stOut").textContent = items.filter((i) => qOf(i) === 0).length;
+    $("#stIn").textContent = items.filter((i) => qOf(i) > 0).length;
+    $("#stNone").textContent = items.filter((i) => qOf(i) === null).length;
   }
   function renderStock() {
     const q = stQuery.toLowerCase();
-    const shown = items.filter((i) => (stFilter === "all" || stockOut.has(i.key)) && (!q || (i.label + " " + i.cat).toLowerCase().includes(q)));
-    $("#stOut").textContent = items.filter((i) => stockOut.has(i.key)).length;
-    $("#stIn").textContent = items.filter((i) => !stockOut.has(i.key)).length;
+    const shown = items.filter((i) => {
+      const n = qOf(i);
+      if (stFilter === "out" && n !== 0) return false;
+      if (stFilter === "low" && !(n !== null && n <= 5)) return false;
+      return !q || (i.label + " " + i.cat).toLowerCase().includes(q);
+    });
+    renderCounts();
     $("#stEmpty").hidden = shown.length > 0 || !items.length;
-    if (shown.length === 0 && items.length) $("#stEmpty").textContent = stFilter === "out" ? "Nothing is sold out. Everything is available." : "No items found.";
+    if (shown.length === 0 && items.length) $("#stEmpty").textContent = stFilter === "all" ? "No items found." : "Nothing here.";
     let html = "", site = "", cat = "";
     shown.forEach((i) => {
       if (i.site !== site) { site = i.site; cat = ""; html += '<div class="sgroup">' + esc(site) + "</div>"; }
       if (i.cat !== cat) { cat = i.cat; html += '<div class="scat">' + esc(cat) + "</div>"; }
-      const out = stockOut.has(i.key);
-      html += '<div class="srow' + (out ? " out" : "") + '"><div class="nm"><b>' + esc(i.label) + "</b><small>" + money(Math.round(i.p * 100)) + '</small></div><button class="sw" data-k="' + esc(i.key) + '" data-out="' + (out ? "1" : "0") + '">' + (out ? "Sold out" : "Available") + "</button></div>";
+      const n = qOf(i);
+      const cls = n === 0 ? " out" : (n !== null && n <= 5 ? " low" : "");
+      const tag = n === 0 ? '<span class="tag0">Sold out</span>' : (n !== null && n <= 5 ? '<span class="taglow">Low stock</span>' : "");
+      html += '<div class="srow' + cls + '"><div class="nm"><b>' + esc(i.label) + "</b><small>" + money(Math.round(i.p * 100)) + "</small> " + tag + '</div>' +
+        '<div class="qctl"><button data-a="minus" data-id="' + esc(i.id) + '" aria-label="Less">&minus;</button>' +
+        '<input type="number" inputmode="numeric" min="0" step="1" data-id="' + esc(i.id) + '" placeholder="--" value="' + (n === null ? "" : n) + '">' +
+        '<button data-a="plus" data-id="' + esc(i.id) + '" aria-label="More">+</button></div></div>';
     });
     $("#stockList").innerHTML = html;
   }
-  function stockWrite(patch) {
-    patch.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-    return db.collection("stock").doc("status").set(patch, { merge: true })
+  function stockWrite(qty) {
+    return stockRef().set({ qty: qty, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
       .catch(() => alert("Could not save. Check your internet and try again."));
   }
+  function setQty(id, n) {
+    if (n === null) stockWrite({ [id]: firebase.firestore.FieldValue.delete() });
+    else stockWrite({ [id]: Math.max(0, Math.floor(n)) });
+  }
   $("#stockList").addEventListener("click", (e) => {
-    const b = e.target.closest("button.sw"); if (!b) return;
-    const U = firebase.firestore.FieldValue, goingOut = b.dataset.out !== "1";
-    stockWrite({ out: goingOut ? U.arrayUnion(b.dataset.k) : U.arrayRemove(b.dataset.k) });
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const id = b.dataset.id, cur = typeof stockQ[id] === "number" ? Math.max(0, stockQ[id]) : null;
+    setQty(id, b.dataset.a === "plus" ? (cur === null ? 1 : cur + 1) : (cur === null ? 0 : Math.max(0, cur - 1)));
   });
-  $("#stReset").onclick = () => { if (confirm("Mark every item as available?")) stockWrite({ out: [] }); };
+  $("#stockList").addEventListener("change", (e) => {
+    const inp = e.target.closest("input[data-id]"); if (!inp) return;
+    const v = inp.value.trim();
+    setQty(inp.dataset.id, v === "" || isNaN(+v) ? null : +v);
+  });
+  $("#stReset").onclick = () => {
+    if (!confirm("Clear all quantities? Every item will show as available with no limit.")) return;
+    stockRef().set({ qty: {}, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .catch(() => alert("Could not save. Check your internet and try again."));
+  };
   $("#stSearch").addEventListener("input", (e) => { stQuery = e.target.value.trim(); renderStock(); });
   $("#stChips").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-f]"); if (!b) return;
@@ -352,8 +393,21 @@ a{color:inherit}
     const b = e.target.closest("button[data-s]"); if (!b) return;
     const s = b.dataset.s, id = b.dataset.id;
     if (s === "cancelled" && !confirm("Cancel this order?")) return;
-    db.collection("orders").doc(id).update({ status: s, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-      .catch(() => alert("Could not update. Check your internet and try again."));
+    const o = orders.find((x) => x.id === id); if (!o) return;
+    const U = firebase.firestore.FieldValue, batch = db.batch();
+    const upd = { status: s, updatedAt: U.serverTimestamp() };
+    /* quantities go down once, when the order is first confirmed (Paid or later), and come back if it goes back to New or is cancelled */
+    const counts = s !== "new" && s !== "cancelled";
+    let sign = 0;
+    if (counts && !o.stockApplied) { sign = -1; upd.stockApplied = true; }
+    else if (!counts && o.stockApplied) { sign = 1; upd.stockApplied = false; }
+    if (sign) {
+      const qty = {};
+      (o.items || []).forEach((i) => { const k = sid(i.n); if (typeof stockQ[k] === "number") qty[k] = U.increment(sign * (i.q | 0)); });
+      if (Object.keys(qty).length) batch.set(stockRef(), { qty: qty, updatedAt: U.serverTimestamp() }, { merge: true });
+    }
+    batch.update(db.collection("orders").doc(id), upd);
+    batch.commit().catch(() => alert("Could not update. Check your internet and try again."));
   });
   $("#tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-t]"); if (!b) return;

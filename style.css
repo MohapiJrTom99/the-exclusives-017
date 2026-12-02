@@ -328,3 +328,4 @@ button{font-family:inherit;cursor:pointer}
 .item.soldout,.platter.soldout,.deal-opt.soldout,.size.soldout{opacity:.55}
 .item.soldout h4{text-decoration:line-through}
 button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#fff!important;cursor:not-allowed}
+.left{display:inline-block;margin-top:2px;color:#c2410c;font-weight:700;font-size:.78rem}

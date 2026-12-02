@@ -9,8 +9,8 @@
   /* stock: items the owner has marked "Sold out" */
   try {
     db.collection("stock").doc("status").onSnapshot(function (s) {
-      var out = (s.exists && s.data().out) || [];
-      window.exStock = new Set(out);
+      var qty = (s.exists && s.data().qty) || {};
+      window.exStock = new Map(Object.keys(qty).map(function (k) { return [k, qty[k]]; }));
       window.dispatchEvent(new Event("ex-stock"));
     }, function () {});
   } catch (e) {}
