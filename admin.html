@@ -81,6 +81,12 @@ a{color:inherit}
 .tag0{font-size:.72rem;font-weight:800;color:#ff8a8a;text-transform:uppercase;letter-spacing:.04em}
 .taglow{font-size:.72rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
 .linkbtn{background:none;border:0;color:#7ec8ff;text-decoration:underline;font:inherit;padding:0;margin-left:4px}
+.alerts{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.alerts summary{font-weight:700;cursor:pointer}
+.alerts summary small{color:var(--muted);font-weight:400}
+.alerts ol{margin:12px 0 8px 20px;display:grid;gap:8px;font-size:.92rem}
+.alerts a{color:#7ec8ff}
+.alerts code{background:#0e0e10;padding:3px 7px;border-radius:6px;color:var(--gold);letter-spacing:.03em;word-break:break-all}
 .sgroup{margin:18px 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}
 .scat{margin:12px 0 6px;font-weight:700;color:var(--muted);font-size:.9rem}
 .srow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -121,6 +127,16 @@ a{color:inherit}
   </nav>
 
   <div id="ordersView">
+  <details class="alerts" id="alerts" hidden>
+    <summary>Phone alerts <small>(so you hear about orders when this page is closed)</small></summary>
+    <ol>
+      <li>Install the free <b>ntfy</b> app: <a id="ntfyGet" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Get ntfy on Google Play</a></li>
+      <li>Tap <a id="ntfyOn" href="#">Turn on order alerts</a>. The app opens and asks to subscribe. Tap <b>Subscribe</b>.</li>
+      <li>Tap <button class="linkbtn" id="ntfyTest" type="button">Send a test alert</button>. Your phone should buzz.</li>
+    </ol>
+    <p class="hint">If step 2 does not open the app: open ntfy, tap <b>+</b>, and type this name exactly: <code id="topicTxt"></code></p>
+    <p class="hint">In your phone settings, allow notifications for ntfy and set it to <b>unrestricted</b> battery use, so alerts are not delayed.</p>
+  </details>
   <div class="sum">
     <div class="hot"><b id="sNew">0</b><small>New</small></div>
     <div><b id="sToday">0</b><small>Today</small></div>
@@ -289,6 +305,20 @@ a{color:inherit}
         (o.status === "cancelled" ? "" : '<button data-id="' + esc(o.id) + '" data-s="cancelled">Cancel order</button>') +
       "</div></article>";
   }
+
+  /* ---- phone alerts (ntfy) ---- */
+  (function () {
+    const t = window.NTFY_TOPIC; if (!t) return;
+    $("#alerts").hidden = false;
+    $("#topicTxt").textContent = t;
+    $("#ntfyOn").href = "ntfy://ntfy.sh/" + encodeURIComponent(t);
+    $("#ntfyTest").onclick = () => {
+      fetch("https://ntfy.sh/" + encodeURIComponent(t), { method: "POST", headers: { "Title": "Test alert", "Priority": "high", "Tags": "white_check_mark", "Click": location.href }, body: "This is how a new order alert will look." })
+        .then((r) => { toastMsg(r.ok ? "Test alert sent. Check your phone." : "Could not send the test."); })
+        .catch(() => toastMsg("Could not send the test. Check your internet."));
+    };
+    function toastMsg(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; setTimeout(() => { el.hidden = true; }, 3500); }
+  })();
 
   /* ---- stock ---- */
   const sid = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

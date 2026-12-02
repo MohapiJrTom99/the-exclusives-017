@@ -21,7 +21,30 @@
     return "EX-" + Array.from(r, (n) => A[n % A.length]).join("");
   }
 
+  var sent = {};
+  function notify(o, ref) {
+    var topic = window.NTFY_TOPIC;
+    if (!topic || sent[ref]) return;
+    sent[ref] = 1;
+    try {
+      var n = (o.items || []).reduce(function (a, i) { return a + (i.q | 0); }, 0);
+      var rands = "R" + ((o.total | 0) / 100).toFixed(2);
+      fetch("https://ntfy.sh/" + encodeURIComponent(topic), {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          "Title": "New order " + ref,
+          "Priority": "high",
+          "Tags": "shopping_cart",
+          "Click": location.origin + "/admin.html"
+        },
+        body: rands + " - " + (o.mode === "Delivery" ? "Delivery" : "Collection") + " - " + n + (n === 1 ? " item" : " items") + (o.site === "bakery" ? " - Bakery" : " - Eats")
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   window.exOrders = {
+    notify: notify,
     /* saves the order; returns { ref, done } where done settles when our server has it */
     save: function (o, ref) {
       ref = ref || makeRef();
@@ -41,6 +64,7 @@
           status: "new"
         });
       } catch (e) { done = Promise.reject(e); }
+      done.then(function () { notify(o, ref); }, function () {});
       return { ref: ref, done: done };
     }
   };

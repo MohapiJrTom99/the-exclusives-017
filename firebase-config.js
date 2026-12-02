@@ -8,3 +8,7 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "47094582925",
   appId: "1:47094582925:web:a3e1a23a44a3152b0f9cc4"
 };
+
+/* Phone alerts: the owner installs the free "ntfy" app and subscribes to this name.
+   Alerts only contain the order reference, total and type (no customer details). */
+window.NTFY_TOPIC = "ex017-u5mpe8z5yjbpwekf";

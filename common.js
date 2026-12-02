@@ -150,6 +150,7 @@ $("#sendBtn").onclick = async () => {
       attempt.slow = true;
       toast("Your signal is slow. Please tap Place order again.");
     } else if (e && e.code === "permission-denied" && attempt.slow) {
+      try { window.exOrders.notify(data, attempt.ref); } catch (x) {}
       showDone(attempt.ref, name, phone); /* the earlier slow try did go through */
     } else {
       toast("Sorry, we could not send your order. Please try again, or call " + PHONE_SHOW + ".");
