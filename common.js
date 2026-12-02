@@ -38,7 +38,7 @@ function exWatch(btn, name, row) {
 }
 window.addEventListener("ex-stock", () => stockWatch.forEach((f) => f()));
 
-const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Exclusives, I'd like to place an order.");
+const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Exclusives, I have a question.");
 ["heroWa", "contactWa", "waFloat", "footWa", "footWaIcon", "bucketWa"].forEach((id) => { const el = document.getElementById(id); if (el) el.href = waLink; });
 const pl = $("#phoneLink"); if (pl) { pl.href = "tel:+" + WHATSAPP; pl.textContent = PHONE_SHOW; }
 $("#yr").textContent = new Date().getFullYear();
@@ -54,6 +54,7 @@ function addToCart(name, price) {
   const left = stockQty(name);
   if (left !== undefined && (f ? f.q : 0) >= left) { toast(left <= 0 ? "Sorry, " + name + " is sold out" : "Only " + left + " left of " + name); return; }
   if (f) f.q++; else cart.push({ n: name, c: cents(price), q: 1 });
+  const od = $("#orderDone"); if (od) od.hidden = true;
   save(); renderCart(); toast("Added to your order");
   const b = $("#cartBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
 }
@@ -97,41 +98,64 @@ document.querySelectorAll("input[name=mode]").forEach((r) => {
   r.onchange = () => { $("#addrField").hidden = document.querySelector("input[name=mode]:checked").value !== "Delivery"; };
 });
 
-$("#sendBtn").onclick = () => {
+/* ---- Place order: goes straight to the owner's order list ---- */
+let attempt = null; /* keeps the same reference if the first try was slow, so an order is never saved twice */
+function showDone(ref, name, phone) {
+  cart = []; save(); renderCart();
+  $("#cartEmpty").hidden = true;
+  $("#doneRef").textContent = ref; $("#doneName").textContent = name; $("#donePhone").textContent = phone;
+  $("#orderDone").hidden = false;
+  ["cName", "cPhone", "cAddr", "cNote"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+  attempt = null;
+}
+$("#doneClose").onclick = () => { $("#orderDone").hidden = true; closeCart(); renderCart(); };
+
+$("#sendBtn").onclick = async () => {
   if (!cart.length) return;
   const name = $("#cName").value.trim();
   const mode = document.querySelector("input[name=mode]:checked").value;
   const addr = $("#cAddr").value.trim();
   const note = $("#cNote").value.trim();
+  const phone = $("#cPhone").value.trim();
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
+  if (phone.replace(/\D/g, "").length < 9) { toast("Please enter your phone number"); $("#cPhone").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
-  const phone = ($("#cPhone") ? $("#cPhone").value.trim() : "");
   const gone = cart.find((it) => { const q = stockQty(it.n); return q !== undefined && it.q > q; });
   if (gone) {
     const q = stockQty(gone.n);
     toast(q <= 0 ? "Sorry, " + gone.n + " is sold out. Please remove it from your order." : "Sorry, only " + q + " left of " + gone.n + ". Please lower the number.");
     return;
   }
+  if (!window.exOrders) { toast("We can't take online orders right now. Please call " + PHONE_SHOW + "."); return; }
+
   let total = 0;
   cart.forEach((it) => { total += it.c * it.q; });
-  /* save to the owner's order list (if switched on); never blocks WhatsApp */
-  let ref = null;
+  const data = {
+    name: name, phone: phone, mode: mode, address: addr, note: note, total: total,
+    items: cart.map((it) => ({ n: it.n, q: it.q, c: it.c })),
+    site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
+  };
+  const sig = JSON.stringify([data.items, name, phone]);
+  if (!attempt || attempt.sig !== sig) attempt = { sig: sig, ref: null, slow: false };
+
+  const btn = $("#sendBtn"), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending your order...";
   try {
-    if (window.exOrders) ref = window.exOrders.save({
-      name: name, phone: phone, mode: mode, address: addr, note: note, total: total,
-      items: cart.map((it) => ({ n: it.n, q: it.q, c: it.c })),
-      site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
-    });
-  } catch (e) {}
-  total = 0;
-  let msg = "*NEW ORDER - The Exclusives 017*\n" + (ref ? "Order ref: " + ref + "\n" : "") + "\n";
-  cart.forEach((it) => { total += it.c * it.q; msg += it.q + " x " + it.n + " - " + money(it.c * it.q) + "\n"; });
-  msg += "\n*Total: " + money(total) + "* (delivery fee not included)\n";
-  msg += "Name: " + name + "\n" + (phone ? "Phone: " + phone + "\n" : "") + "Type: " + mode + "\n";
-  if (mode === "Delivery") msg += "Address: " + addr + "\n";
-  if (note) msg += "Notes: " + note + "\n";
-  msg += "\nPlease confirm my order and total, then I will pay online.";
-  window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
+    const r = window.exOrders.save(data, attempt.ref);
+    attempt.ref = r.ref;
+    await Promise.race([r.done, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), 15000))]);
+    showDone(r.ref, name, phone);
+  } catch (e) {
+    if (e && e.code === "timeout") {
+      attempt.slow = true;
+      toast("Your signal is slow. Please tap Place order again.");
+    } else if (e && e.code === "permission-denied" && attempt.slow) {
+      showDone(attempt.ref, name, phone); /* the earlier slow try did go through */
+    } else {
+      toast("Sorry, we could not send your order. Please try again, or call " + PHONE_SHOW + ".");
+    }
+  }
+  btn.disabled = false; btn.textContent = label;
 };
 
 /* ---- Lightbox (tap a photo to enlarge) ---- */

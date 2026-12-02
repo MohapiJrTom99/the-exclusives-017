@@ -329,3 +329,15 @@ button{font-family:inherit;cursor:pointer}
 .item.soldout h4{text-decoration:line-through}
 button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#fff!important;cursor:not-allowed}
 .left{display:inline-block;margin-top:2px;color:#c2410c;font-weight:700;font-size:.78rem}
+
+/* phone field matches the others; order confirmation */
+.field input[type=tel]{width:100%;background:#fff;border:2px solid var(--line);color:#000;padding:11px 12px;font:inherit;font-size:16px;border-radius:0}
+.field input[type=tel]:focus{outline:none;border-color:var(--black)}
+.done{text-align:center;padding:26px 6px}
+.done-tick{width:64px;height:64px;border-radius:50%;background:#22b573;color:#fff;font-size:2rem;line-height:64px;margin:0 auto 14px;font-weight:700}
+.done h3{font-family:'Anton',sans-serif;font-size:1.7rem;letter-spacing:.02em;margin-bottom:8px}
+.done p{margin:8px 0;color:#333}
+.done-ref b{letter-spacing:.06em}
+.done .btn{margin-top:14px}
+#sendBtn:disabled{opacity:.6;cursor:wait}
+.toast{white-space:normal;max-width:90vw;width:max-content;text-align:center;line-height:1.35}

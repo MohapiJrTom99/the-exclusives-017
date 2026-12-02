@@ -33,7 +33,7 @@ const BUCKETS = [
 
 /* ===================== CODE BELOW (no need to edit) ===================== */
 
-window.EX_MSGS = ["Fresh from the oven every morning", "Buckets for functions and ceremonies", "Delivery available • Order on WhatsApp", "Visit our Eats side for kotas from 11:00 am"];
+window.EX_MSGS = ["Fresh from the oven every morning", "Buckets for functions and ceremonies", "Delivery available • Order online", "Visit our Eats side for kotas from 11:00 am"];
 
 // buckets also show up in search results
 MENU.push({ cat: "Occasion Buckets", searchOnly: true, items: [].concat.apply([], BUCKETS.map((b) =>

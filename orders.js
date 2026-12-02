@@ -22,11 +22,12 @@
   }
 
   window.exOrders = {
-    /* returns the order reference (shown in the WhatsApp message) */
-    save: function (o) {
-      const ref = makeRef();
+    /* saves the order; returns { ref, done } where done settles when our server has it */
+    save: function (o, ref) {
+      ref = ref || makeRef();
+      var done;
       try {
-        db.collection("orders").doc(ref).set({
+        done = db.collection("orders").doc(ref).set({
           ref: ref,
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           name: String(o.name || "").slice(0, 80),
@@ -34,13 +35,13 @@
           mode: o.mode === "Delivery" ? "Delivery" : "Collection",
           address: String(o.address || "").slice(0, 200),
           note: String(o.note || "").slice(0, 300),
-          items: (o.items || []).slice(0, 40).map((i) => ({ n: String(i.n).slice(0, 100), q: i.q | 0, c: i.c | 0 })),
+          items: (o.items || []).slice(0, 40).map(function (i) { return { n: String(i.n).slice(0, 100), q: i.q | 0, c: i.c | 0 }; }),
           total: o.total | 0,
           site: o.site === "bakery" ? "bakery" : "eats",
           status: "new"
-        }).catch(function () {});
-      } catch (e) {}
-      return ref;
+        });
+      } catch (e) { done = Promise.reject(e); }
+      return { ref: ref, done: done };
     }
   };
 })();

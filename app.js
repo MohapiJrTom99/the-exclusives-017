@@ -66,7 +66,7 @@ const PLATTERS = [
 
 /* ===================== CODE BELOW (no need to edit) ===================== */
 
-window.EX_MSGS = ["Delivery now available \u2022 Order on WhatsApp", "Fresh bakery every morning \u2022 see our Bakery", "Weekend Special: 6 wings & fries R60", "Kota from R40"];
+window.EX_MSGS = ["Delivery now available \u2022 Order online", "Fresh bakery every morning \u2022 see our Bakery", "Weekend Special: 6 wings & fries R60", "Kota from R40"];
 
 /* Wings and platters also appear in search results */
 MENU.push({ cat: "Weekend Special", searchOnly: true, items: SPECIAL.map((s) => ({ n: s.n, p: s.p, cartName: "Weekend Special: " + s.n })) });
