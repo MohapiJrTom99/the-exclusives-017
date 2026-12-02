@@ -38,7 +38,7 @@
           "Tags": "shopping_cart",
           "Click": location.origin + "/admin.html"
         },
-        body: rands + " - " + (o.mode === "Delivery" ? "Delivery" : "Collection") + " - " + n + (n === 1 ? " item" : " items") + (o.site === "bakery" ? " - Bakery" : " - Eats")
+        body: rands + " - " + (o.mode === "Delivery" ? "Delivery" : "Collection") + " - " + n + (n === 1 ? " item" : " items") + (o.site === "bakery" ? " - Bakery" : " - Eats") + (o.payMethod === "collect" ? " - PAYS AT COLLECTION" : " - Pay online")
       }).catch(function () {});
     } catch (e) {}
   }
@@ -61,6 +61,8 @@
           items: (o.items || []).slice(0, 40).map(function (i) { return { n: String(i.n).slice(0, 100), q: i.q | 0, c: i.c | 0 }; }),
           total: o.total | 0,
           site: o.site === "bakery" ? "bakery" : "eats",
+          payMethod: o.payMethod === "collect" ? "collect" : "online",
+          paid: false,
           status: "new"
         });
       } catch (e) { done = Promise.reject(e); }

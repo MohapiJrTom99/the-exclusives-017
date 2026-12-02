@@ -87,6 +87,16 @@ a{color:inherit}
 .alerts ol{margin:12px 0 8px 20px;display:grid;gap:8px;font-size:.92rem}
 .alerts a{color:#7ec8ff}
 .alerts code{background:#0e0e10;padding:3px 7px;border-radius:6px;color:var(--gold);letter-spacing:.03em;word-break:break-all}
+.pay{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:10px;padding:10px 12px;margin-bottom:10px;border:1px solid}
+.pay div{display:grid;gap:1px}
+.pay small{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em}
+.pay b{font-size:1rem}
+.pay .mono{letter-spacing:.05em;color:var(--gold)}
+.pay.due{background:#2b2410;border-color:#6b5a1c}
+.pay.ok{background:#10281d;border-color:#1f7a50}
+.pay.ok b{color:#4be0a0}
+.paybtn{background:var(--red);color:#fff;border:0;border-radius:9px;padding:10px 12px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.pay.ok .paybtn{background:none;border:1px solid var(--line);color:var(--muted)}
 .sgroup{margin:18px 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}
 .scat{margin:12px 0 6px;font-weight:700;color:var(--muted);font-size:.9rem}
 .srow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -158,7 +168,7 @@ a{color:inherit}
       <div><b id="stIn">0</b><small>In stock</small></div>
       <div><b id="stNone">0</b><small>No limit</small></div>
     </div>
-    <p class="hint">Type how many you have of each item, or use <b>&minus;</b> and <b>+</b>. At <b>0</b> the item shows <b>Sold out</b> on the website. Leave it empty if you don't count it. When you mark an order as <b>Paid</b>, the quantities go down by themselves. <button class="linkbtn" id="stReset">Clear all quantities</button></p>
+    <p class="hint">Type how many you have of each item, or use <b>&minus;</b> and <b>+</b>. At <b>0</b> the item shows <b>Sold out</b> on the website. Leave it empty if you don't count it. When you move an order out of <b>New</b> (for example to <b>Preparing</b>), the quantities go down by themselves. <button class="linkbtn" id="stReset">Clear all quantities</button></p>
     <input class="search" id="stSearch" type="search" placeholder="Search an item...">
     <div class="chips" id="stChips">
       <button data-f="all" class="on">All items</button>
@@ -189,7 +199,7 @@ a{color:inherit}
   firebase.initializeApp(cfg);
   const auth = firebase.auth(), db = firebase.firestore();
 
-  const STATUS = [["new", "New"], ["paid", "Paid"], ["preparing", "Preparing"], ["ready", "Ready"]];
+  const STATUS = [["new", "New"], ["preparing", "Preparing"], ["ready", "Ready"], ["done", "Done"]];
   const LABEL = { new: "New", paid: "Paid", preparing: "Preparing", ready: "Ready", done: "Done", cancelled: "Cancelled" };
   const money = (c) => "R" + (c / 100).toFixed(2).replace(/\.00$/, "");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -284,6 +294,16 @@ a{color:inherit}
     document.title = (orders.filter((o) => o.status === "new").length ? "(" + orders.filter((o) => o.status === "new").length + ") " : "") + "Orders | The Exclusives 017";
   }
 
+  function payBox(o) {
+    if (o.payMethod !== "online" && o.payMethod !== "collect") return "";
+    const col = o.payMethod === "collect";
+    const fee = o.mode === "Delivery" ? " + delivery fee" : "";
+    const status = o.paid ? "PAID" : (col ? "Collect " + money(o.total || 0) : "Not paid yet" + fee);
+    return '<div class="pay ' + (o.paid ? "ok" : "due") + '"><div><small>' + (col ? "Pays when collecting" : "Pays online (Yoco)") + '</small><b>' + status + '</b>' +
+      (!o.paid && !col ? '<small>Look for <b class="mono">' + esc(o.ref || o.id) + '</b> in the Yoco app</small>' : "") + '</div>' +
+      '<button class="paybtn" data-id="' + esc(o.id) + '" data-p="' + (o.paid ? "0" : "1") + '">' + (o.paid ? "Undo" : "Mark as paid") + "</button></div>";
+  }
+
   function card(o, fresh) {
     const items = (o.items || []).map((i) => "<li><span>" + esc(i.q) + "&times;</span><span>" + esc(i.n) + "</span></li>").join("");
     const wa = waNum(o.phone);
@@ -297,11 +317,11 @@ a{color:inherit}
       (o.mode === "Delivery" && o.address ? '<div class="meta">' + esc(o.address) + "</div>" : "") +
       '<ul class="items">' + items + "</ul>" +
       (o.note ? '<div class="note"><b>Note:</b> ' + esc(o.note) + "</div>" : "") +
+      payBox(o) +
       '<div class="tot"><span>Total <small>(delivery fee not included)</small></span><b>' + money(o.total || 0) + "</b></div>" +
       '<div class="seg">' + seg + "</div>" +
       '<div class="acts">' +
         (wa ? '<a class="wa" href="https://wa.me/' + wa + "?text=" + msg + '" target="_blank" rel="noopener">WhatsApp customer</a>' : "") +
-        '<button data-id="' + esc(o.id) + '" data-s="done">Mark done</button>' +
         (o.status === "cancelled" ? "" : '<button data-id="' + esc(o.id) + '" data-s="cancelled">Cancel order</button>') +
       "</div></article>";
   }
@@ -420,10 +440,17 @@ a{color:inherit}
 
   /* ---- actions ---- */
   $("#list").addEventListener("click", (e) => {
+    const pb = e.target.closest("button[data-p]");
+    if (pb) {
+      db.collection("orders").doc(pb.dataset.id).update({ paid: pb.dataset.p === "1", updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+        .catch(() => alert("Could not update. Check your internet and try again."));
+      return;
+    }
     const b = e.target.closest("button[data-s]"); if (!b) return;
     const s = b.dataset.s, id = b.dataset.id;
     if (s === "cancelled" && !confirm("Cancel this order?")) return;
     const o = orders.find((x) => x.id === id); if (!o) return;
+    if (s === "done" && o.payMethod === "online" && !o.paid && !confirm("This order is not marked as paid yet. Mark it done anyway?")) return;
     const U = firebase.firestore.FieldValue, batch = db.batch();
     const upd = { status: s, updatedAt: U.serverTimestamp() };
     /* quantities go down once, when the order is first confirmed (Paid or later), and come back if it goes back to New or is cancelled */

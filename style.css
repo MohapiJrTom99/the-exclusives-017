@@ -341,3 +341,11 @@ button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#ff
 .done .btn{margin-top:14px}
 #sendBtn:disabled{opacity:.6;cursor:wait}
 .toast{white-space:normal;max-width:90vw;width:max-content;text-align:center;line-height:1.35}
+
+/* payment choice + order received */
+.done-total{font-size:1.1rem}
+.done-total b{color:var(--red)}
+.done-lead{font-weight:700;margin-top:14px!important}
+.done-steps{text-align:left;margin:8px 0 14px 22px;display:grid;gap:6px;font-size:.95rem}
+.done-small{font-size:.82rem;color:#555}
+.done .btn.full{display:block;text-align:center}

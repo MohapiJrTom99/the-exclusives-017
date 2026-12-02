@@ -142,15 +142,15 @@
 <!-- HOW TO PAY -->
 <section class="section" id="pay">
   <h2 class="title">HOW TO <span>PAY</span></h2>
-  <p class="sub">Simple and safe. You only pay once we have confirmed your order.</p>
+  <p class="sub">Simple and safe. Pay online, or pay when you collect.</p>
   <div class="pay-steps">
-    <div class="pay-step"><span class="pay-no">1</span><div class="pay-ico">&#128722;</div><h3>Build your order</h3><p>Tap Add on the menu, then place your order right here on the site.</p></div>
+    <div class="pay-step"><span class="pay-no">1</span><div class="pay-ico">&#128722;</div><h3>Build your order</h3><p>Tap Add on the menu, then place your order on the site. Choose to pay online or pay when you collect. You get an order number.</p></div>
     <div class="pay-step"><span class="pay-no">2</span><div class="pay-ico">&#9989;</div><h3>We confirm</h3><p>We check that everything is available and tell you the final total, with the delivery fee if you want delivery.</p></div>
-    <div class="pay-step"><span class="pay-no">3</span><div class="pay-ico">&#128179;</div><h3>Pay online</h3><p>Tap the button below, type the exact total we confirmed, add your name in the Reference box and pay with your preferred method.</p></div>
-    <div class="pay-step"><span class="pay-no">4</span><div class="pay-ico">&#127836;</div><h3>Send proof, then enjoy</h3><p>Send us the payment confirmation on WhatsApp. We prepare your order and collect or deliver it.</p></div>
+    <div class="pay-step"><span class="pay-no">3</span><div class="pay-ico">&#128179;</div><h3>Pay online</h3><p>Tap the button below, type the exact total, and type your order number in the Reference box. For delivery, wait until we confirm the delivery fee.</p></div>
+    <div class="pay-step"><span class="pay-no">4</span><div class="pay-ico">&#127836;</div><h3>We prepare it, you enjoy</h3><p>We see your payment and prepare your order. Choosing to pay when you collect? Just pay us at collection.</p></div>
   </div>
   <p class="pay-cta"><a class="btn btn-red" href="https://pay.yoco.com/est-o17-thee-exclusives" target="_blank" rel="noopener">Pay online with Yoco</a></p>
-  <p class="pay-small">Only tap this after we have confirmed your order and total with you. Prefer a QR code or a payment link for your exact amount? Just ask us on WhatsApp.</p>
+  <p class="pay-small">Already placed your order? Tap this, type your total, and put your order number in the Reference box. Prefer a QR code or a payment link for your exact amount? Just ask us on WhatsApp.</p>
   <div class="pay-safe"><b>Stay safe:</b> only pay through the Yoco button on this site or a payment link or QR code that we send you from our WhatsApp number. Always check that the amount matches the total we confirmed. Never share your card PIN or banking password with anyone.</div>
 </section>
 
@@ -193,7 +193,7 @@
 <section class="section band" id="faq">
   <h2 class="title">QUESTIONS <span>&amp; ANSWERS</span></h2>
   <div class="faq">
-    <details><summary>How do I pay?</summary><p>Pay online after we confirm your order and total with you. Tap <b>Pay online with Yoco</b> in the How to Pay section, type the exact total, add your name as the reference and pay with your preferred method. Then send us the payment confirmation on WhatsApp. If you prefer, we can send you a QR code or a payment link for your exact amount.</p></details>
+    <details><summary>How do I pay?</summary><p>When you place your order, choose <b>Pay online</b> or <b>Pay when I collect</b>. To pay online, tap <b>Pay online with Yoco</b>, type your total, and put your order number in the Reference box. For delivery, wait for us to confirm the delivery fee first. If you choose to pay when you collect, you pay us at collection. If you prefer, we can send you a QR code or a payment link for your exact amount.</p></details>
     <details><summary>How do I order?</summary><p>Tap Add on the menu, open your order with the cart button, fill in your name and phone number and tap Place order. We contact you to confirm. Your order can include bakery and Eats items together.</p></details>
     <details><summary>Do you make buckets for functions?</summary><p>Yes. We do scones, sponge cakes and jam tarts in 5L, 10L and 20L buckets. Add one to your order, or message us with your date and number of guests.</p></details>
     <details><summary>Can I get packets of biscuits for an occasion?</summary><p>Ask us on WhatsApp with the kind and amount you need, and we will quote you.</p></details>
@@ -271,12 +271,19 @@
     <div class="empty" id="cartEmpty">Your order is empty. Add something tasty from the menu.</div>
     <div id="checkout">
       <div class="total"><span>Total</span><strong id="cartTotal">R0.00</strong></div>
-      <p class="tiny">We contact you on your phone number to confirm your total and any delivery fee. After that, you pay online with Yoco.</p>
+      <p class="tiny">Choose how you want to pay. We contact you on your phone number to confirm your order and any delivery fee.</p>
       <div class="field">
         <label>How would you like it?</label>
         <div class="radios">
           <label><input type="radio" name="mode" value="Collection" checked> Collection</label>
           <label><input type="radio" name="mode" value="Delivery"> Delivery</label>
+        </div>
+      </div>
+      <div class="field" id="payField">
+        <label>How would you like to pay?</label>
+        <div class="radios">
+          <label><input type="radio" name="paym" value="online" checked> Pay online</label>
+          <label id="payCollectLbl"><input type="radio" name="paym" value="collect"> Pay when I collect</label>
         </div>
       </div>
       <div class="field"><label for="cName">Your name</label><input id="cName" type="text" placeholder="e.g. Thabo" autocomplete="name"></div>
@@ -289,8 +296,23 @@
     <div id="orderDone" class="done" hidden>
       <div class="done-tick">&#10003;</div>
       <h3>Order received!</h3>
-      <p class="done-ref">Your reference: <b id="doneRef"></b></p>
-      <p>Thank you, <span id="doneName"></span>. We will contact you on <b id="donePhone"></b> to confirm your total and any delivery fee. After that, you can pay online with Yoco.</p>
+      <p class="done-ref">Your order number<br><b id="doneRef"></b></p>
+      <p class="done-total">Total: <b id="doneTotal"></b></p>
+      <div id="doneOnline" hidden>
+        <p class="done-lead">Pay online now with Yoco:</p>
+        <ol class="done-steps">
+          <li>Tap the button below.</li>
+          <li>Type the amount: <b class="doneAmt"></b><span id="doneFeeNote"></span></li>
+          <li>In the <b>Reference</b> box, type <b class="doneRefTxt"></b></li>
+        </ol>
+        <a class="btn btn-red full" id="donePay" href="#" target="_blank" rel="noopener">Pay online with Yoco</a>
+        <p class="done-small">We see your payment and start on your order. For delivery, wait for our call to confirm the delivery fee before you pay.</p>
+      </div>
+      <div id="doneCollect" hidden>
+        <p class="done-lead">You will pay when you collect.</p>
+        <p>Please pay <b class="doneAmt"></b> when you collect, and tell us your order number <b class="doneRefTxt"></b>.</p>
+      </div>
+      <p class="done-small">Thank you, <span id="doneName"></span>. We will contact you on <b id="donePhone"></b> to confirm your order.</p>
       <button class="btn btn-black full" id="doneClose" type="button">Close</button>
     </div>
   </div>

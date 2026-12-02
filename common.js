@@ -38,6 +38,7 @@ function exWatch(btn, name, row) {
 }
 window.addEventListener("ex-stock", () => stockWatch.forEach((f) => f()));
 
+const YOCO_URL = "https://pay.yoco.com/est-o17-thee-exclusives";
 const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Exclusives, I have a question.");
 ["heroWa", "contactWa", "waFloat", "footWa", "footWaIcon", "bucketWa"].forEach((id) => { const el = document.getElementById(id); if (el) el.href = waLink; });
 const pl = $("#phoneLink"); if (pl) { pl.href = "tel:+" + WHATSAPP; pl.textContent = PHONE_SHOW; }
@@ -95,15 +96,29 @@ overlay.onclick = closeCart;
 $("#clearBtn").onclick = () => { cart = []; save(); renderCart(); };
 
 document.querySelectorAll("input[name=mode]").forEach((r) => {
-  r.onchange = () => { $("#addrField").hidden = document.querySelector("input[name=mode]:checked").value !== "Delivery"; };
+  r.onchange = () => {
+    const del = document.querySelector("input[name=mode]:checked").value === "Delivery";
+    $("#addrField").hidden = !del;
+    /* delivery is paid online; "pay when I collect" only makes sense for collection */
+    $("#payCollectLbl").hidden = del;
+    if (del) document.querySelector("input[name=paym][value=online]").checked = true;
+  };
 });
 
 /* ---- Place order: goes straight to the owner's order list ---- */
 let attempt = null; /* keeps the same reference if the first try was slow, so an order is never saved twice */
-function showDone(ref, name, phone) {
+function showDone(ref, name, phone, d) {
   cart = []; save(); renderCart();
   $("#cartEmpty").hidden = true;
+  const amt = money(d.total);
   $("#doneRef").textContent = ref; $("#doneName").textContent = name; $("#donePhone").textContent = phone;
+  $("#doneTotal").textContent = amt + (d.mode === "Delivery" ? " (delivery fee not included)" : "");
+  document.querySelectorAll(".doneAmt").forEach((el) => { el.textContent = amt; });
+  document.querySelectorAll(".doneRefTxt").forEach((el) => { el.textContent = ref; });
+  $("#doneFeeNote").textContent = d.mode === "Delivery" ? " plus the delivery fee we confirm with you" : "";
+  $("#donePay").href = YOCO_URL;
+  $("#doneOnline").hidden = d.payMethod === "collect";
+  $("#doneCollect").hidden = d.payMethod !== "collect";
   $("#orderDone").hidden = false;
   ["cName", "cPhone", "cAddr", "cNote"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
   attempt = null;
@@ -117,6 +132,7 @@ $("#sendBtn").onclick = async () => {
   const addr = $("#cAddr").value.trim();
   const note = $("#cNote").value.trim();
   const phone = $("#cPhone").value.trim();
+  const payMethod = mode === "Delivery" ? "online" : document.querySelector("input[name=paym]:checked").value;
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (phone.replace(/\D/g, "").length < 9) { toast("Please enter your phone number"); $("#cPhone").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
@@ -131,11 +147,11 @@ $("#sendBtn").onclick = async () => {
   let total = 0;
   cart.forEach((it) => { total += it.c * it.q; });
   const data = {
-    name: name, phone: phone, mode: mode, address: addr, note: note, total: total,
+    name: name, phone: phone, mode: mode, address: addr, note: note, total: total, payMethod: payMethod,
     items: cart.map((it) => ({ n: it.n, q: it.q, c: it.c })),
     site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
   };
-  const sig = JSON.stringify([data.items, name, phone]);
+  const sig = JSON.stringify([data.items, name, phone, payMethod]);
   if (!attempt || attempt.sig !== sig) attempt = { sig: sig, ref: null, slow: false };
 
   const btn = $("#sendBtn"), label = btn.textContent;
@@ -144,14 +160,14 @@ $("#sendBtn").onclick = async () => {
     const r = window.exOrders.save(data, attempt.ref);
     attempt.ref = r.ref;
     await Promise.race([r.done, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), 15000))]);
-    showDone(r.ref, name, phone);
+    showDone(r.ref, name, phone, data);
   } catch (e) {
     if (e && e.code === "timeout") {
       attempt.slow = true;
       toast("Your signal is slow. Please tap Place order again.");
     } else if (e && e.code === "permission-denied" && attempt.slow) {
       try { window.exOrders.notify(data, attempt.ref); } catch (x) {}
-      showDone(attempt.ref, name, phone); /* the earlier slow try did go through */
+      showDone(attempt.ref, name, phone, data); /* the earlier slow try did go through */
     } else {
       toast("Sorry, we could not send your order. Please try again, or call " + PHONE_SHOW + ".");
     }
