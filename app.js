@@ -83,6 +83,7 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
     d.querySelector("b").textContent = s.n;
     d.querySelector(".price").textContent = money(cents(s.p));
     d.querySelector(".add").onclick = () => addToCart("Weekend Special: " + s.n, s.p);
+    exWatch(d.querySelector(".add"), "Weekend Special: " + s.n, d);
     box.appendChild(d);
   });
   const pb = $("#platterList");
@@ -94,6 +95,7 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
     x.inc.forEach((t) => { const li = document.createElement("li"); li.textContent = t; d.querySelector("ul").appendChild(li); });
     d.querySelector(".price").textContent = money(cents(x.p));
     d.querySelector(".btn").onclick = () => addToCart(x.n + " (" + x.inc.join(", ") + ")", x.p);
+    exWatch(d.querySelector(".btn"), x.n + " (" + x.inc.join(", ") + ")", d);
     pb.appendChild(d);
   });
 })();

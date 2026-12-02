@@ -56,6 +56,7 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
       r.querySelector("b").textContent = s.l + " bucket";
       r.querySelector(".price").textContent = money(cents(s.p));
       r.querySelector(".add").onclick = () => addToCart(b.n + " Bucket " + s.l, s.p);
+      exWatch(r.querySelector(".add"), b.n + " Bucket " + s.l, r);
       d.querySelector(".sizes").appendChild(r);
     });
     box.appendChild(d);

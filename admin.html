@@ -63,6 +63,24 @@ a{color:inherit}
 .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .acts a,.acts button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:8px 12px;font-size:.82rem;text-decoration:none}
 .acts .wa{border-color:#1f7a50;color:#4be0a0}
+.mtabs{display:flex;gap:6px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px}
+.mtabs button{flex:1;background:none;border:0;color:var(--muted);border-radius:8px;padding:11px;font-weight:700;font-size:.95rem}
+.mtabs button.on{background:var(--red);color:#fff}
+.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px 14px;font-size:1rem;margin-bottom:10px}
+.hint{color:var(--muted);font-size:.85rem;margin-bottom:14px}
+.chips{display:flex;gap:8px;margin-bottom:12px}
+.chips button{background:var(--card);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 14px;font-size:.85rem;font-weight:600}
+.chips button.on{background:#fff;color:#000;border-color:#fff}
+.sgroup{margin:18px 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.scat{margin:12px 0 6px;font-weight:700;color:var(--muted);font-size:.9rem}
+.srow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.srow .nm{flex:1;min-width:0}
+.srow .nm b{display:block;font-size:.98rem;overflow-wrap:anywhere}
+.srow .nm small{color:var(--muted)}
+.srow.out{border-color:#7a2a2a;background:#201313}
+.sw{min-width:112px;border:0;border-radius:999px;padding:10px 12px;font-weight:800;font-size:.85rem;background:#143d2b;color:#4be0a0}
+.srow.out .sw{background:#4a1818;color:#ff8a8a}
+.resetbtn{margin-top:4px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 </style>
 </head>
@@ -87,6 +105,12 @@ a{color:inherit}
 
 <!-- ORDERS -->
 <main class="wrap" id="app" hidden>
+  <nav class="mtabs" id="mtabs">
+    <button data-m="orders" class="on">Orders</button>
+    <button data-m="stock">Stock</button>
+  </nav>
+
+  <div id="ordersView">
   <div class="sum">
     <div class="hot"><b id="sNew">0</b><small>New</small></div>
     <div><b id="sToday">0</b><small>Today</small></div>
@@ -99,6 +123,24 @@ a{color:inherit}
   </div>
   <div id="list"></div>
   <p class="empty" id="empty" hidden>No orders here yet.</p>
+  </div>
+
+  <!-- STOCK -->
+  <div id="stockView" hidden>
+    <div class="sum">
+      <div class="hot"><b id="stOut">0</b><small>Sold out</small></div>
+      <div><b id="stIn">0</b><small>Available</small></div>
+      <div><button class="ghost resetbtn" id="stReset" style="width:100%;padding:12px 4px">Mark all available</button></div>
+    </div>
+    <p class="hint">Tap the button next to an item to switch it between <b>Available</b> and <b>Sold out</b>. Customers see the change straight away and cannot order sold out items.</p>
+    <input class="search" id="stSearch" type="search" placeholder="Search an item...">
+    <div class="chips" id="stChips">
+      <button data-f="all" class="on">All items</button>
+      <button data-f="out">Sold out only</button>
+    </div>
+    <div id="stockList"></div>
+    <p class="empty" id="stEmpty" hidden>No items found.</p>
+  </div>
 </main>
 
 <div class="toast" id="toast" hidden></div>
@@ -126,6 +168,7 @@ a{color:inherit}
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
+  let stockOut = new Set(), items = [], stockUnsub = null, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -143,6 +186,7 @@ a{color:inherit}
   auth.onAuthStateChanged((u) => {
     if (!u) {
       if (unsub) { unsub(); unsub = null; }
+      if (stockUnsub) { stockUnsub(); stockUnsub = null; }
       orders = []; first = true;
       $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
       $("#pw").value = "";
@@ -154,6 +198,7 @@ a{color:inherit}
 
   function start() {
     if (unsub) unsub();
+    startStock();
     unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
       const added = [];
       snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
@@ -233,6 +278,74 @@ a{color:inherit}
         (o.status === "cancelled" ? "" : '<button data-id="' + esc(o.id) + '" data-s="cancelled">Cancel order</button>') +
       "</div></article>";
   }
+
+  /* ---- stock ---- */
+  function parseMenu(txt, site) {
+    const data = txt.split("/* ===================== CODE BELOW")[0];
+    const d = new Function(data + "\nreturn {MENU: typeof MENU !== 'undefined' ? MENU : [], SPECIAL: typeof SPECIAL !== 'undefined' ? SPECIAL : [], PLATTERS: typeof PLATTERS !== 'undefined' ? PLATTERS : [], BUCKETS: typeof BUCKETS !== 'undefined' ? BUCKETS : []};")();
+    const out = [];
+    d.MENU.forEach((c) => c.items.forEach((it) => out.push({ key: it.cartName || it.n, label: it.n, cat: c.cat, p: it.p, site: site })));
+    d.SPECIAL.forEach((x) => out.push({ key: "Weekend Special: " + x.n, label: x.n, cat: "Weekend Special (wings)", p: x.p, site: site }));
+    d.PLATTERS.forEach((x) => out.push({ key: x.n + " (" + x.inc.join(", ") + ")", label: x.n, cat: "Meat Platters", p: x.p, site: site }));
+    d.BUCKETS.forEach((b) => b.sizes.forEach((z) => out.push({ key: b.n + " Bucket " + z.l, label: b.n + " bucket " + z.l, cat: "Occasion Buckets", p: z.p, site: site })));
+    return out;
+  }
+  function loadItems() {
+    return Promise.all(["app.js", "bakery.js"].map((f) => fetch(f, { cache: "no-cache" }).then((r) => r.text())))
+      .then((t) => {
+        const seen = {};
+        items = parseMenu(t[0], "Eats").concat(parseMenu(t[1], "Bakery")).filter((i) => !seen[i.key] && (seen[i.key] = 1));
+        renderStock();
+      }).catch(() => { $("#stEmpty").hidden = false; $("#stEmpty").textContent = "Could not load the menu. Check your internet and refresh."; });
+  }
+  function startStock() {
+    if (!items.length) loadItems();
+    if (stockUnsub) stockUnsub();
+    stockUnsub = db.collection("stock").doc("status").onSnapshot((s) => {
+      stockOut = new Set((s.exists && s.data().out) || []);
+      renderStock();
+    }, () => {});
+  }
+  function renderStock() {
+    const q = stQuery.toLowerCase();
+    const shown = items.filter((i) => (stFilter === "all" || stockOut.has(i.key)) && (!q || (i.label + " " + i.cat).toLowerCase().includes(q)));
+    $("#stOut").textContent = items.filter((i) => stockOut.has(i.key)).length;
+    $("#stIn").textContent = items.filter((i) => !stockOut.has(i.key)).length;
+    $("#stEmpty").hidden = shown.length > 0 || !items.length;
+    if (shown.length === 0 && items.length) $("#stEmpty").textContent = stFilter === "out" ? "Nothing is sold out. Everything is available." : "No items found.";
+    let html = "", site = "", cat = "";
+    shown.forEach((i) => {
+      if (i.site !== site) { site = i.site; cat = ""; html += '<div class="sgroup">' + esc(site) + "</div>"; }
+      if (i.cat !== cat) { cat = i.cat; html += '<div class="scat">' + esc(cat) + "</div>"; }
+      const out = stockOut.has(i.key);
+      html += '<div class="srow' + (out ? " out" : "") + '"><div class="nm"><b>' + esc(i.label) + "</b><small>" + money(Math.round(i.p * 100)) + '</small></div><button class="sw" data-k="' + esc(i.key) + '" data-out="' + (out ? "1" : "0") + '">' + (out ? "Sold out" : "Available") + "</button></div>";
+    });
+    $("#stockList").innerHTML = html;
+  }
+  function stockWrite(patch) {
+    patch.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+    return db.collection("stock").doc("status").set(patch, { merge: true })
+      .catch(() => alert("Could not save. Check your internet and try again."));
+  }
+  $("#stockList").addEventListener("click", (e) => {
+    const b = e.target.closest("button.sw"); if (!b) return;
+    const U = firebase.firestore.FieldValue, goingOut = b.dataset.out !== "1";
+    stockWrite({ out: goingOut ? U.arrayUnion(b.dataset.k) : U.arrayRemove(b.dataset.k) });
+  });
+  $("#stReset").onclick = () => { if (confirm("Mark every item as available?")) stockWrite({ out: [] }); };
+  $("#stSearch").addEventListener("input", (e) => { stQuery = e.target.value.trim(); renderStock(); });
+  $("#stChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-f]"); if (!b) return;
+    stFilter = b.dataset.f;
+    document.querySelectorAll("#stChips button").forEach((x) => x.classList.toggle("on", x === b));
+    renderStock();
+  });
+  $("#mtabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    document.querySelectorAll("#mtabs button").forEach((x) => x.classList.toggle("on", x === b));
+    $("#ordersView").hidden = b.dataset.m !== "orders";
+    $("#stockView").hidden = b.dataset.m !== "stock";
+  });
 
   /* ---- actions ---- */
   $("#list").addEventListener("click", (e) => {

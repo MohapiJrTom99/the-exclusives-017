@@ -6,6 +6,15 @@
   let db;
   try { firebase.initializeApp(cfg); db = firebase.firestore(); } catch (e) { return; }
 
+  /* stock: items the owner has marked "Sold out" */
+  try {
+    db.collection("stock").doc("status").onSnapshot(function (s) {
+      var out = (s.exists && s.data().out) || [];
+      window.exStock = new Set(out);
+      window.dispatchEvent(new Event("ex-stock"));
+    }, function () {});
+  } catch (e) {}
+
   function makeRef() {
     const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const r = new Uint8Array(5); crypto.getRandomValues(r);

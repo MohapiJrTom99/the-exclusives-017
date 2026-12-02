@@ -16,6 +16,21 @@ let cart = [];
 try { cart = JSON.parse(localStorage.getItem("ex017cart") || "[]"); } catch (e) { cart = []; }
 const save = () => { try { localStorage.setItem("ex017cart", JSON.stringify(cart)); } catch (e) {} };
 
+/* ---- Stock: items the owner marks "Sold out" in the admin page ---- */
+const stockWatch = [];
+function isOut(name) { return !!(window.exStock && window.exStock.has(name)); }
+function exWatch(btn, name, row) {
+  const label = btn.textContent;
+  const apply = () => {
+    const out = isOut(name);
+    btn.disabled = out; btn.classList.toggle("out", out);
+    btn.textContent = out ? "Sold out" : label;
+    if (row) row.classList.toggle("soldout", out);
+  };
+  stockWatch.push(apply); apply();
+}
+window.addEventListener("ex-stock", () => stockWatch.forEach((f) => f()));
+
 const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Exclusives, I'd like to place an order.");
 ["heroWa", "contactWa", "waFloat", "footWa", "footWaIcon", "bucketWa"].forEach((id) => { const el = document.getElementById(id); if (el) el.href = waLink; });
 const pl = $("#phoneLink"); if (pl) { pl.href = "tel:+" + WHATSAPP; pl.textContent = PHONE_SHOW; }
@@ -78,6 +93,8 @@ $("#sendBtn").onclick = () => {
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
   const phone = ($("#cPhone") ? $("#cPhone").value.trim() : "");
+  const gone = cart.filter((it) => isOut(it.n));
+  if (gone.length) { toast("Sorry, " + gone[0].n + " is sold out. Please remove it from your order."); return; }
   let total = 0;
   cart.forEach((it) => { total += it.c * it.q; });
   /* save to the owner's order list (if switched on); never blocks WhatsApp */
@@ -159,7 +176,9 @@ function createMenu(opts) {
         row.querySelector("h4").textContent = it.n;
         const p = row.querySelector("p"); if (it.d) p.textContent = it.d; else p.remove();
         row.querySelector(".price").textContent = money(cents(it.p));
-        row.querySelector(".add").onclick = () => addToCart(it.cartName || it.n, it.p);
+        const addBtn = row.querySelector(".add");
+        if (isOut(it.cartName || it.n)) { row.classList.add("soldout"); addBtn.disabled = true; addBtn.classList.add("out"); addBtn.textContent = "Sold out"; }
+        else addBtn.onclick = () => addToCart(it.cartName || it.n, it.p);
         grid.appendChild(row);
       });
       listEl.appendChild(sec);
@@ -176,6 +195,7 @@ function createMenu(opts) {
   };
   si.oninput = () => { query = si.value.trim().toLowerCase(); render(); };
 
+  window.addEventListener("ex-stock", render);
   renderChips(); render();
 }
 

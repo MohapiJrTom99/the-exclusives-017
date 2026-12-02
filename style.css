@@ -323,3 +323,8 @@ button{font-family:inherit;cursor:pointer}
 .inst-android .inst-btn{width:100%}
 .inst-android .inst-how{margin:0 0 8px}
 .inst-android .inst-dl .btn{font-size:.86rem;letter-spacing:.03em;padding:16px 8px;white-space:nowrap}
+
+/* sold out items (set by the owner in the admin page) */
+.item.soldout,.platter.soldout,.deal-opt.soldout,.size.soldout{opacity:.55}
+.item.soldout h4{text-decoration:line-through}
+button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#fff!important;cursor:not-allowed}
