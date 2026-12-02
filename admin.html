@@ -6,7 +6,10 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b0b0b">
 <title>Orders | The Exclusives 017</title>
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/admin-192.png">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="apple-touch-icon" href="icons/admin-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--red:#e10613;--black:#0b0b0b;--card:#17171a;--line:#2a2a2f;--text:#f3f3f3;--muted:#a0a0a8;--gold:#f5b82e;--green:#22b573}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -474,6 +477,11 @@ a{color:inherit}
   });
   setInterval(() => { if (orders.length) render(); }, 60000);
 })();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
 </script>
 </body>
 </html>
