@@ -54,6 +54,18 @@
 
   window.exOrders = {
     notify: notify,
+    /* saves a customer who registered; the phone number is the record's id, so the same person is only listed once */
+    registerCustomer: function (c) {
+      try {
+        return db.collection("customers").doc(String(c.phone)).set({
+          name: String(c.name || "").slice(0, 80),
+          phone: String(c.phone || "").slice(0, 15),
+          email: String(c.email || "").slice(0, 120),
+          consent: true,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e) { return Promise.reject(e); }
+    },
     /* saves the order; returns { ref, done } where done settles when our server has it */
     save: function (o, ref) {
       ref = ref || makeRef();

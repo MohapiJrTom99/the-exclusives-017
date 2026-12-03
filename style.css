@@ -368,3 +368,20 @@ button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#ff
 .platter .flv{margin:0}
 .flt{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-style:normal;font-size:.7rem;font-weight:800;vertical-align:middle}
 .flt.mild{background:#f8c91c;color:#1a1300}.flt.sweet{background:#f07d1a;color:#fff}.flt.hot{background:#e10613;color:#fff}
+
+/* customer registration screen */
+html.reg-lock,html.reg-lock body{overflow:hidden}
+.reggate{position:fixed;inset:0;z-index:9999;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(120% 80% at 50% 0%,#2a0508 0%,#0b0b0b 55%);display:flex;align-items:flex-start;justify-content:center;padding:28px 16px}
+.reg-card{width:100%;max-width:420px;margin:auto;background:#fff;border-top:6px solid var(--red);border-radius:6px;padding:26px 22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.reg-logo{display:block;height:64px;margin:0 auto 6px;background:#0b0b0b;padding:8px 14px;border-radius:4px}
+.reg-card h2{font-family:'Anton',sans-serif;font-weight:400;font-size:2.3rem;letter-spacing:.03em;text-align:center;line-height:1.1;margin-top:10px}
+.reg-sub{text-align:center;color:var(--muted);font-size:.9rem;margin:4px 0 14px}
+.reg-card label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#444;margin:12px 0 5px}
+.reg-card input[type=text],.reg-card input[type=tel],.reg-card input[type=email]{width:100%;border:2px solid #d6d6d6;border-radius:8px;padding:13px 14px;font:inherit;font-size:16px;outline:none;background:#fff}
+.reg-card input:focus{border-color:var(--red)}
+.reg-card .reg-ok{display:flex;gap:10px;align-items:flex-start;font-size:.8rem;font-weight:500;letter-spacing:0;text-transform:none;color:#444;margin-top:16px;line-height:1.45}
+.reg-card .reg-ok input{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:var(--red)}
+.reg-card .reg-ok a{color:var(--red);font-weight:700}
+.reg-err{color:#b00812;font-weight:600;font-size:.85rem;min-height:1.3em;margin-top:10px}
+.reg-btn{width:100%;margin-top:4px;background:var(--red);color:#fff;border:0;border-radius:8px;padding:15px;font-weight:800;font-size:1rem;letter-spacing:.05em;text-transform:uppercase}
+.reg-btn:disabled{opacity:.6}

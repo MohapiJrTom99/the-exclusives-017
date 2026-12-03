@@ -366,3 +366,84 @@ if ("serviceWorker" in navigator) {
   });
   window.addEventListener("appinstalled", () => { if (sec) sec.style.display = "none"; });
 })();
+
+/* ---- Customer registration: asked once, on the first visit. Set REGISTER_REQUIRED to false to turn it off. ---- */
+const REGISTER_REQUIRED = true;
+function normPhone(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 10 && d[0] === "0") d = "27" + d.slice(1);
+  return d;
+}
+const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
+(function () {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.projectId || /PASTE/.test(cfg.apiKey || "")) return;   /* site not connected: no registration */
+  const KEY = "ex017cust";
+  let me = null;
+  try { me = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { me = null; }
+  const store = (c) => { me = c; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} };
+  const fillCheckout = () => {
+    if (!me) return;
+    const n = $("#cName"), p = $("#cPhone");
+    if (n && !n.value) n.value = me.name;
+    if (p && !p.value) p.value = showPhone(me.phone);
+  };
+  /* send to the owner; "permission-denied" just means this number is already on the list */
+  const send = (c) => new Promise((resolve) => {
+    const t = setTimeout(() => resolve("slow"), 12000);
+    let tries = 0;
+    const go = () => {   /* orders.js loads a moment after this file, so wait for it */
+      if (!window.exOrders || !window.exOrders.registerCustomer) { if (++tries > 40) { clearTimeout(t); resolve("fail"); } else setTimeout(go, 250); return; }
+      window.exOrders.registerCustomer({ name: c.name, phone: c.phone, email: c.email }).then(
+        () => { clearTimeout(t); resolve("ok"); },
+        (e) => { clearTimeout(t); resolve(e && e.code === "permission-denied" ? "ok" : "fail"); });
+    };
+    go();
+  });
+  if (me && me.name && me.phone) {
+    fillCheckout();
+    if (me.pending) window.addEventListener("load", () => send(me).then((r) => { if (r === "ok") { delete me.pending; store(me); } }));
+    return;
+  }
+  if (!REGISTER_REQUIRED) return;
+
+  const g = document.createElement("div");
+  g.id = "regGate"; g.className = "reggate"; g.setAttribute("role", "dialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "regTitle");
+  g.innerHTML =
+    '<div class="reg-card">' +
+      '<img class="reg-logo" src="images/logo-white.png" alt="The Exclusives 017">' +
+      '<h2 id="regTitle">Welcome</h2>' +
+      '<p class="reg-sub">Register once and ordering is quicker every time. It takes 20 seconds.</p>' +
+      '<form id="regForm" novalidate>' +
+        '<label for="regName">Your name</label><input id="regName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Thabo Mokoena">' +
+        '<label for="regPhone">Phone / WhatsApp number</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 082 123 4567">' +
+        '<label for="regEmail">Email address</label><input id="regEmail" type="email" autocomplete="email" maxlength="120" placeholder="e.g. thabo@gmail.com">' +
+        '<label class="reg-ok"><input id="regOk" type="checkbox"> <span>I agree that The Exclusives 017 may keep these details and contact me about my orders. <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy</a></span></label>' +
+        '<p class="reg-err" id="regErr" role="alert"></p>' +
+        '<button class="reg-btn" id="regBtn" type="submit">Register &amp; continue</button>' +
+      '</form>' +
+    '</div>';
+  document.body.appendChild(g);
+  document.documentElement.classList.add("reg-lock");
+  setTimeout(() => { try { $("#regName").focus(); } catch (e) {} }, 100);
+
+  $("#regForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("#regErr"), btn = $("#regBtn");
+    const name = $("#regName").value.trim().replace(/\s+/g, " ");
+    const phone = normPhone($("#regPhone").value);
+    const email = $("#regEmail").value.trim();
+    const bad = (m, id) => { err.textContent = m; if (id) $(id).focus(); };
+    if (name.length < 2) return bad("Please type your name.", "#regName");
+    if (phone.length < 9 || phone.length > 15) return bad("Please type a phone number we can reach, for example 082 123 4567.", "#regPhone");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad("Please type a valid email address, for example name@gmail.com.", "#regEmail");
+    if (!$("#regOk").checked) return bad("Please tick the box to agree.", "#regOk");
+    err.textContent = ""; btn.disabled = true; btn.textContent = "Saving...";
+    const c = { name: name, phone: phone, email: email };
+    const r = await send(c);
+    if (r !== "ok") c.pending = true;     /* could not reach the server: keep going, we try again next time */
+    store(c); fillCheckout();
+    g.remove(); document.documentElement.classList.remove("reg-lock");
+    toast("Welcome, " + name.split(" ")[0] + "!");
+  });
+})();

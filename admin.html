@@ -122,6 +122,16 @@ a{color:inherit}
 .acts .ready{background:#143d2b;border-color:#1f7a50;color:#4be0a0;font-weight:700}
 .fl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle}
 .fl.mild{background:#f8c91c;color:#1a1300!important}.fl.sweet{background:#f07d1a;color:#fff!important}.fl.hot{background:#e10613;color:#fff!important}
+.cu{background:var(--card);border:1px solid var(--line);border-left:5px solid #4b8bf5;border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.cu-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cu-h b{font-size:1.05rem}.cu-h small{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.cu-l{margin-top:4px;font-size:.9rem;word-break:break-word}.cu-l a{color:#7db4ff}
+.cu-s{margin-top:6px;font-size:.82rem;color:var(--muted)}.cu-s b{color:var(--text)}
+.cu-new{display:inline-block;background:#143d2b;color:#4be0a0;border-radius:999px;font-size:.68rem;font-weight:800;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.cutools{display:flex;gap:8px;margin-bottom:12px}
+.cutools .search{margin:0;flex:1}
+.cutools select{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:0 10px;font-size:.85rem}
+.cuexp{background:#fff;color:#000;border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:.85rem;margin-bottom:12px}
 #slip{display:none}
 @media print{
   body{background:#fff!important;color:#000!important}
@@ -158,6 +168,7 @@ a{color:inherit}
   <nav class="mtabs" id="mtabs">
     <button data-m="orders" class="on">Orders</button>
     <button data-m="stock">Stock</button>
+    <button data-m="customers">Customers</button>
   </nav>
 
   <div id="ordersView">
@@ -207,6 +218,28 @@ a{color:inherit}
     <div id="stockList"></div>
     <p class="empty" id="stEmpty" hidden>No items found.</p>
   </div>
+
+  <!-- CUSTOMERS -->
+  <div id="customersView" hidden>
+    <div class="sum">
+      <div><b id="cuTotal">0</b><small>Registered</small></div>
+      <div class="hot"><b id="cuToday">0</b><small>New today</small></div>
+      <div><b id="cuBuyers">0</b><small>Have ordered</small></div>
+    </div>
+    <div class="cutools">
+      <input class="search" id="cuSearch" type="search" placeholder="Search customers...">
+      <select id="cuSort" aria-label="Sort customers">
+        <option value="new">Newest</option>
+        <option value="az">A to Z</option>
+        <option value="orders">Most orders</option>
+        <option value="spent">Biggest spenders</option>
+      </select>
+    </div>
+    <button class="cuexp" id="cuExport" type="button">Download list (Excel / CSV)</button>
+    <p class="hint">Customers appear here when they register on the website. Their orders are matched by phone number. People who ordered before registration was added show up once they register.</p>
+    <div id="cuList"></div>
+    <p class="empty" id="cuEmpty" hidden>No customers yet.</p>
+  </div>
 </main>
 
 <div id="slip" aria-hidden="true"></div>
@@ -237,7 +270,7 @@ a{color:inherit}
   const flTag = (f) => FLC[f] ? '<span class="fl ' + FLC[f] + '">' + esc(f) + "</span>" : "";
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
-  let stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
+  let customers = [], custUnsub = null, custFirst = true, stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -257,6 +290,8 @@ a{color:inherit}
       if (unsub) { unsub(); unsub = null; }
       if (stockUnsub) { stockUnsub(); stockUnsub = null; }
       if (shopUnsub) { shopUnsub(); shopUnsub = null; }
+      if (custUnsub) { custUnsub(); custUnsub = null; }
+      customers = []; custFirst = true;
       orders = []; first = true;
       $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
       $("#pw").value = "";
@@ -270,6 +305,7 @@ a{color:inherit}
     if (unsub) unsub();
     startStock();
     startShop();
+    startCustomers();
     unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
       const added = [];
       snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
@@ -314,6 +350,7 @@ a{color:inherit}
 
   function render(fresh) {
     fresh = fresh || [];
+    if (!$("#customersView").hidden) renderCustomers();
     const todayStr = new Date().toDateString();
     const isToday = (o) => o.createdAt && o.createdAt.toDate && o.createdAt.toDate().toDateString() === todayStr;
     const todays = orders.filter((o) => isToday(o) && o.status !== "cancelled");
@@ -474,6 +511,89 @@ a{color:inherit}
     document.querySelectorAll("#mtabs button").forEach((x) => x.classList.toggle("on", x === b));
     $("#ordersView").hidden = b.dataset.m !== "orders";
     $("#stockView").hidden = b.dataset.m !== "stock";
+    $("#customersView").hidden = b.dataset.m !== "customers";
+    if (b.dataset.m === "customers") renderCustomers();
+  });
+
+  /* ---- customers (the database) ---- */
+  const phoneKey = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10 && d[0] === "0") d = "27" + d.slice(1); return d; };
+  const showPh = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
+  const fmtDate = (d) => d.toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" });
+  function startCustomers() {
+    if (custUnsub) custUnsub();
+    custUnsub = db.collection("customers").orderBy("createdAt", "desc").limit(2000).onSnapshot((snap) => {
+      const fresh = [];
+      snap.docChanges().forEach((c) => { if (c.type === "added" && !custFirst) fresh.push(c.doc.id); });
+      customers = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
+      renderCustomers();
+      if (fresh.length) { const c = customers.find((x) => x.id === fresh[0]); toastNow("New customer: " + (c ? c.name : "someone registered")); }
+      custFirst = false;
+    }, () => {});
+  }
+  function custStats() {
+    const m = {};
+    orders.forEach((o) => {
+      if (o.status === "cancelled") return;
+      const k = phoneKey(o.phone); if (!k) return;
+      const s = m[k] || (m[k] = { n: 0, spent: 0, last: 0 });
+      s.n++; s.spent += o.total || 0;
+      const t = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().getTime() : 0;
+      if (t > s.last) s.last = t;
+    });
+    return m;
+  }
+  function renderCustomers() {
+    const st = custStats();
+    const withStats = customers.map((c) => Object.assign({ st: st[phoneKey(c.phone)] || { n: 0, spent: 0, last: 0 }, ms: c.createdAt && c.createdAt.toDate ? c.createdAt.toDate().getTime() : 0 }, c));
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    $("#cuTotal").textContent = withStats.length;
+    $("#cuToday").textContent = withStats.filter((c) => c.ms >= todayStart.getTime()).length;
+    $("#cuBuyers").textContent = withStats.filter((c) => c.st.n > 0).length;
+    const q = $("#cuSearch").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+    let list = withStats.filter((c) => !q || (c.name || "").toLowerCase().includes(q) || (c.email || "").toLowerCase().includes(q) || (qd && phoneKey(c.phone).includes(phoneKey(qd))));
+    const sort = $("#cuSort").value;
+    list.sort(sort === "az" ? (a, b) => (a.name || "").localeCompare(b.name || "")
+      : sort === "orders" ? (a, b) => b.st.n - a.st.n || b.ms - a.ms
+      : sort === "spent" ? (a, b) => b.st.spent - a.st.spent || b.ms - a.ms
+      : (a, b) => b.ms - a.ms);
+    $("#cuEmpty").hidden = list.length > 0;
+    $("#cuEmpty").textContent = withStats.length ? "No customers match your search." : "No customers yet.";
+    $("#cuList").innerHTML = list.map((c) => {
+      const when = c.ms ? fmtDate(new Date(c.ms)) : "just now";
+      const isNew = c.ms >= todayStart.getTime();
+      const wa = phoneKey(c.phone), mail = encodeURIComponent(c.email || "").replace(/%40/g, "@");
+      const last = c.st.last ? " &middot; last order " + fmtDate(new Date(c.st.last)) : "";
+      const stats = c.st.n ? "<b>" + c.st.n + "</b> order" + (c.st.n === 1 ? "" : "s") + " &middot; <b>" + money(c.st.spent) + "</b> spent" + last : "No orders yet";
+      return '<div class="cu"><div class="cu-h"><b>' + esc(c.name) + (isNew ? '<span class="cu-new">NEW</span>' : "") + "</b><small>" + esc(when) + "</small></div>" +
+        '<div class="cu-l"><a href="tel:+' + esc(wa) + '">' + esc(showPh(c.phone)) + '</a> &middot; <a href="mailto:' + esc(mail) + '">' + esc(c.email) + "</a></div>" +
+        '<div class="cu-s">' + stats + "</div>" +
+        '<div class="acts"><a class="wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+' + esc(wa) + '">Call</a><button data-cdel="' + esc(c.id) + '">Delete</button></div></div>';
+    }).join("");
+  }
+  $("#cuSearch").addEventListener("input", renderCustomers);
+  $("#cuSort").addEventListener("change", renderCustomers);
+  $("#cuList").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cdel]"); if (!b) return;
+    const c = customers.find((x) => x.id === b.dataset.cdel); if (!c) return;
+    if (!confirm("Delete " + c.name + " from the customer list? Their past orders stay.")) return;
+    db.collection("customers").doc(c.id).delete().catch(() => alert("Could not delete. Check your internet and try again."));
+  });
+  $("#cuExport").addEventListener("click", () => {
+    const st = custStats();
+    const cell = (v) => { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const rows = [["Name", "Phone", "Email", "Registered", "Orders", "Total spent (R)"]];
+    customers.forEach((c) => {
+      const s = st[phoneKey(c.phone)] || { n: 0, spent: 0 };
+      const d = c.createdAt && c.createdAt.toDate ? c.createdAt.toDate() : null;
+      rows.push([c.name, showPh(c.phone), c.email, d ? d.toLocaleDateString("en-CA") : "", s.n, (s.spent / 100).toFixed(2)]);
+    });
+    const csv = "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "exclusives-customers-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toastNow("Downloading your customer list...");
   });
 
   /* ---- messages, slip, share ---- */
@@ -517,7 +637,8 @@ a{color:inherit}
     try { navigator.clipboard.writeText(text).then(() => toastNow("Copied. Paste it anywhere."), () => toastNow("Could not copy.")); }
     catch (e) { toastNow("Could not copy."); }
   }
-  function toastNow(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; setTimeout(() => { el.hidden = true; }, 3000); }
+  let toastT;
+  function toastNow(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3000); }
 
   /* ---- open / closed switch ---- */
   const shopRef = () => db.collection("settings").doc("store");
