@@ -349,3 +349,8 @@ button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#ff
 .done-steps{text-align:left;margin:8px 0 14px 22px;display:grid;gap:6px;font-size:.95rem}
 .done-small{font-size:.82rem;color:#555}
 .done .btn.full{display:block;text-align:center}
+
+/* open / closed */
+.closedbar{background:#b00812;color:#fff;text-align:center;font-weight:700;font-size:.9rem;padding:10px 14px;line-height:1.35}
+.closednote{background:#fdeaea;border:1px solid #e9a3a3;color:#7a0a12;border-radius:8px;padding:10px 12px;font-weight:600;font-size:.9rem;margin:0 0 10px;text-align:center}
+.btn:disabled{opacity:.55;cursor:not-allowed}

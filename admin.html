@@ -110,6 +110,25 @@ a{color:inherit}
 .sw{min-width:112px;border:0;border-radius:999px;padding:10px 12px;font-weight:800;font-size:.85rem;background:#143d2b;color:#4be0a0}
 .srow.out .sw{background:#4a1818;color:#ff8a8a}
 .resetbtn{margin-top:4px}
+.shop{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.shop .r1{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shop small{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;display:block}
+.shop b{font-size:1.05rem}
+.shop.open b{color:#4be0a0}.shop.closed{border-color:#7a2a2a;background:#201313}.shop.closed b{color:#ff8a8a}
+.shopbtn{background:var(--red);color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:.88rem;white-space:nowrap}
+.shop.closed .shopbtn{background:#1f7a50}
+.shop input{width:100%;background:#0e0e10;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-size:.92rem;margin-top:10px}
+.shop .hint{margin:6px 0 0;font-size:.78rem}
+.acts .ready{background:#143d2b;border-color:#1f7a50;color:#4be0a0;font-weight:700}
+#slip{display:none}
+@media print{
+  body{background:#fff!important;color:#000!important}
+  body>*:not(#slip){display:none!important}
+  #slip{display:block!important;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.4;max-width:80mm;margin:0 auto;white-space:pre-wrap;color:#000}
+  #slip h2{font-size:17px;text-align:center;margin-bottom:4px}
+  #slip hr{border:0;border-top:1px dashed #000;margin:8px 0}
+  #slip .big{font-size:20px;font-weight:800;text-align:center}
+}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 </style>
 </head>
@@ -140,6 +159,11 @@ a{color:inherit}
   </nav>
 
   <div id="ordersView">
+  <div class="shop open" id="shopBox">
+    <div class="r1"><div><small>Online ordering</small><b id="shopState">Open</b></div><button class="shopbtn" id="shopBtn" type="button">Close ordering</button></div>
+    <input id="shopMsg" type="text" maxlength="160" placeholder="Message customers see when closed (optional)">
+    <p class="hint">When closed, customers can still see the menu but cannot place orders. They see your message.</p>
+  </div>
   <details class="alerts" id="alerts" hidden>
     <summary>Phone alerts <small>(so you hear about orders when this page is closed)</small></summary>
     <ol>
@@ -183,6 +207,7 @@ a{color:inherit}
   </div>
 </main>
 
+<div id="slip" aria-hidden="true"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="firebase-config.js"></script>
@@ -208,7 +233,7 @@ a{color:inherit}
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
-  let stockQ = {}, items = [], stockUnsub = null, stFilter = "all", stQuery = "";
+  let stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -227,6 +252,7 @@ a{color:inherit}
     if (!u) {
       if (unsub) { unsub(); unsub = null; }
       if (stockUnsub) { stockUnsub(); stockUnsub = null; }
+      if (shopUnsub) { shopUnsub(); shopUnsub = null; }
       orders = []; first = true;
       $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
       $("#pw").value = "";
@@ -239,6 +265,7 @@ a{color:inherit}
   function start() {
     if (unsub) unsub();
     startStock();
+    startShop();
     unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
       const added = [];
       snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
@@ -299,10 +326,10 @@ a{color:inherit}
 
   function payBox(o) {
     if (o.payMethod !== "online" && o.payMethod !== "collect") return "";
-    const col = o.payMethod === "collect";
-    const fee = o.mode === "Delivery" ? " + delivery fee" : "";
-    const status = o.paid ? "PAID" : (col ? "Collect " + money(o.total || 0) : "Not paid yet" + fee);
-    return '<div class="pay ' + (o.paid ? "ok" : "due") + '"><div><small>' + (col ? "Pays when collecting" : "Pays online (Yoco)") + '</small><b>' + status + '</b>' +
+    const col = o.payMethod === "collect", del = o.mode === "Delivery";
+    const fee = del ? " + delivery fee" : "";
+    const status = o.paid ? "PAID" : (col ? (del ? "Collect cash " + money(o.total || 0) + fee : "Collect " + money(o.total || 0)) : "Not paid yet" + fee);
+    return '<div class="pay ' + (o.paid ? "ok" : "due") + '"><div><small>' + (col ? (del ? "Pays cash on delivery" : "Pays when collecting") : "Pays online (Yoco)") + '</small><b>' + status + '</b>' +
       (!o.paid && !col ? '<small>Look for <b class="mono">' + esc(o.ref || o.id) + '</b> in the Yoco app</small>' : "") + '</div>' +
       '<button class="paybtn" data-id="' + esc(o.id) + '" data-p="' + (o.paid ? "0" : "1") + '">' + (o.paid ? "Undo" : "Mark as paid") + "</button></div>";
   }
@@ -312,7 +339,8 @@ a{color:inherit}
     const wa = waNum(o.phone);
     const phone = o.phone ? '<a href="tel:' + esc(o.phone.replace(/[^\d+]/g, "")) + '">' + esc(o.phone) + "</a>" : "No phone given";
     const seg = STATUS.map(([k, l]) => '<button data-id="' + esc(o.id) + '" data-s="' + k + '" class="' + (o.status === k ? "on" : "") + '">' + l + "</button>").join("");
-    const msg = encodeURIComponent("Hi " + (o.name || "") + ", this is The Exclusives 017 about your order " + (o.ref || o.id) + ".");
+    const msg = encodeURIComponent(waText(o));
+    const readyBtn = o.status === "ready" && wa ? '<a class="wa ready" href="https://wa.me/' + wa + "?text=" + msg + '" target="_blank" rel="noopener">Tell customer it is ready</a>' : "";
     return '<article class="o s-' + esc(o.status) + (fresh ? " fresh" : "") + '">' +
       '<div class="row1"><span class="ref">' + esc(o.ref || o.id) + '</span><span class="pill ' + esc(o.status) + '">' + esc(LABEL[o.status] || o.status) + '</span><span class="pill">' + (o.site === "bakery" ? "Bakery" : "Eats") + '</span><span class="when">' + esc(when(o)) + "</span></div>" +
       '<div class="who">' + esc(o.name) + "</div>" +
@@ -324,7 +352,10 @@ a{color:inherit}
       '<div class="tot"><span>Total <small>(delivery fee not included)</small></span><b>' + money(o.total || 0) + "</b></div>" +
       '<div class="seg">' + seg + "</div>" +
       '<div class="acts">' +
-        (wa ? '<a class="wa" href="https://wa.me/' + wa + "?text=" + msg + '" target="_blank" rel="noopener">WhatsApp customer</a>' : "") +
+        readyBtn +
+        (wa && !readyBtn ? '<a class="wa" href="https://wa.me/' + wa + "?text=" + msg + '" target="_blank" rel="noopener">WhatsApp customer</a>' : "") +
+        '<button data-act="print" data-id="' + esc(o.id) + '">Print slip</button>' +
+        '<button data-act="share" data-id="' + esc(o.id) + '">Share</button>' +
         (o.status === "cancelled" ? "" : '<button data-id="' + esc(o.id) + '" data-s="cancelled">Cancel order</button>') +
       "</div></article>";
   }
@@ -441,6 +472,73 @@ a{color:inherit}
     $("#stockView").hidden = b.dataset.m !== "stock";
   });
 
+  /* ---- messages, slip, share ---- */
+  function waText(o) {
+    const ref = o.ref || o.id, del = o.mode === "Delivery", hi = "Hi " + (o.name || "there") + ", this is The Exclusives 017. ";
+    const owes = o.payMethod === "collect" && !o.paid ? " Please have " + money(o.total || 0) + (del ? " plus the delivery fee in cash ready when it arrives." : " ready when you collect.") : "";
+    if (o.status === "ready") return hi + "Your order " + ref + " is ready" + (del ? " and is on its way to you." : " for collection.") + owes;
+    if (o.status === "preparing" || o.status === "paid") return hi + "We are now preparing your order " + ref + "." + owes;
+    if (o.status === "done") return hi + "Thank you for your order " + ref + "! We hope you enjoyed it.";
+    if (o.status === "cancelled") return hi + "Sorry, we had to cancel your order " + ref + ". Please message us and we will help.";
+    return hi + "We received your order " + ref + " (" + money(o.total || 0) + (del ? " plus delivery fee" : "") + ")." + owes;
+  }
+  function slipLines(o) {
+    const d = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : new Date();
+    const col = o.payMethod === "collect", del = o.mode === "Delivery";
+    const L = [];
+    L.push("Order " + (o.ref || o.id) + " - " + (o.site === "bakery" ? "Bakery" : "Eats"));
+    L.push(d.toLocaleDateString("en-ZA", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit" }));
+    L.push(o.name || ""); L.push(o.phone || "");
+    L.push(del ? "DELIVERY" + (o.address ? ": " + o.address : "") : "COLLECTION");
+    L.push("--");
+    (o.items || []).forEach((i) => L.push((i.q | 0) + " x " + i.n));
+    if (o.note) { L.push("--"); L.push("Note: " + o.note); }
+    L.push("--");
+    L.push("Total: " + money(o.total || 0) + (del ? " (+ delivery fee)" : ""));
+    L.push(o.paid ? "PAID" : (col ? (del ? "COLLECT CASH ON DELIVERY" : "PAY AT COLLECTION") : "NOT PAID YET (online)"));
+    return L;
+  }
+  function printSlip(o) {
+    const L = slipLines(o);
+    let html = "<h2>The Exclusives 017</h2><hr>";
+    let part = [];
+    L.forEach((x) => { if (x === "--") { html += "<div>" + part.map(esc).join("<br>") + "</div><hr>"; part = []; } else part.push(x); });
+    html += '<div class="big">' + esc(part.join(" - ")) + "</div>";
+    $("#slip").innerHTML = html;
+    window.print();
+  }
+  function shareOrder(o) {
+    const text = "The Exclusives 017\n" + slipLines(o).filter((x) => x !== "--").join("\n");
+    if (navigator.share) { navigator.share({ title: "Order " + (o.ref || o.id), text: text }).catch(() => {}); return; }
+    try { navigator.clipboard.writeText(text).then(() => toastNow("Copied. Paste it anywhere."), () => toastNow("Could not copy.")); }
+    catch (e) { toastNow("Could not copy."); }
+  }
+  function toastNow(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; setTimeout(() => { el.hidden = true; }, 3000); }
+
+  /* ---- open / closed switch ---- */
+  const shopRef = () => db.collection("settings").doc("store");
+  function startShop() {
+    if (shopUnsub) shopUnsub();
+    shopUnsub = shopRef().onSnapshot((s) => {
+      const d = (s.exists && s.data()) || {};
+      shopOpen = d.open !== false;
+      $("#shopBox").className = "shop " + (shopOpen ? "open" : "closed");
+      $("#shopState").textContent = shopOpen ? "Open - taking orders" : "Closed - not taking orders";
+      $("#shopBtn").textContent = shopOpen ? "Close ordering" : "Open ordering";
+      if (document.activeElement !== $("#shopMsg")) $("#shopMsg").value = d.message || "";
+    }, () => {});
+  }
+  $("#shopBtn").onclick = () => {
+    const closing = shopOpen;
+    if (closing && !confirm("Close online ordering? Customers will not be able to place orders until you open it again.")) return;
+    shopRef().set({ open: !closing, message: $("#shopMsg").value.trim().slice(0, 160), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+      .catch(() => alert("Could not save. Check your internet and try again."));
+  };
+  $("#shopMsg").addEventListener("change", () => {
+    shopRef().set({ message: $("#shopMsg").value.trim().slice(0, 160), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+      .catch(() => alert("Could not save. Check your internet and try again."));
+  });
+
   /* ---- actions ---- */
   $("#list").addEventListener("click", (e) => {
     const pb = e.target.closest("button[data-p]");
@@ -449,6 +547,8 @@ a{color:inherit}
         .catch(() => alert("Could not update. Check your internet and try again."));
       return;
     }
+    const ab = e.target.closest("button[data-act]");
+    if (ab) { const oo = orders.find((x) => x.id === ab.dataset.id); if (oo) { ab.dataset.act === "print" ? printSlip(oo) : shareOrder(oo); } return; }
     const b = e.target.closest("button[data-s]"); if (!b) return;
     const s = b.dataset.s, id = b.dataset.id;
     if (s === "cancelled" && !confirm("Cancel this order?")) return;

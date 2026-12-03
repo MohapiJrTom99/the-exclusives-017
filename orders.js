@@ -15,6 +15,15 @@
     }, function () {});
   } catch (e) {}
 
+  /* open / closed switch from the owner */
+  try {
+    db.collection("settings").doc("store").onSnapshot(function (s) {
+      var d = (s.exists && s.data()) || {};
+      window.exStoreInfo = { open: d.open !== false, message: typeof d.message === "string" ? d.message.slice(0, 200) : "" };
+      window.dispatchEvent(new Event("ex-store"));
+    }, function () {});
+  } catch (e) {}
+
   function makeRef() {
     const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const r = new Uint8Array(5); crypto.getRandomValues(r);
@@ -38,7 +47,7 @@
           "Tags": "shopping_cart",
           "Click": location.origin + "/admin.html"
         },
-        body: rands + " - " + (o.mode === "Delivery" ? "Delivery" : "Collection") + " - " + n + (n === 1 ? " item" : " items") + (o.site === "bakery" ? " - Bakery" : " - Eats") + (o.payMethod === "collect" ? " - PAYS AT COLLECTION" : " - Pay online")
+        body: rands + " - " + (o.mode === "Delivery" ? "Delivery" : "Collection") + " - " + n + (n === 1 ? " item" : " items") + (o.site === "bakery" ? " - Bakery" : " - Eats") + (o.payMethod === "collect" ? (o.mode === "Delivery" ? " - PAYS CASH ON DELIVERY" : " - PAYS AT COLLECTION") : " - Pay online")
       }).catch(function () {});
     } catch (e) {}
   }

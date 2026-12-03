@@ -99,11 +99,40 @@ document.querySelectorAll("input[name=mode]").forEach((r) => {
   r.onchange = () => {
     const del = document.querySelector("input[name=mode]:checked").value === "Delivery";
     $("#addrField").hidden = !del;
-    /* delivery is paid online; "pay when I collect" only makes sense for collection */
-    $("#payCollectLbl").hidden = del;
-    if (del) document.querySelector("input[name=paym][value=online]").checked = true;
+    /* the second pay choice reads differently for delivery: cash when it arrives */
+    $("#payCollectTxt").textContent = del ? "Pay cash on delivery" : "Pay when I collect";
   };
 });
+
+/* ---- Open / closed: the owner can close online ordering from the admin page ---- */
+function storeClosed() { return !!(window.exStoreInfo && window.exStoreInfo.open === false); }
+function closedMsg() {
+  const m = window.exStoreInfo && window.exStoreInfo.message;
+  return (m && String(m).trim()) || "We are closed right now. You can look at the menu, but we can't take orders until we open.";
+}
+function applyStore() {
+  const closed = storeClosed();
+  let bar = document.getElementById("closedBar");
+  if (closed && !bar) {
+    bar = document.createElement("div"); bar.id = "closedBar"; bar.className = "closedbar"; bar.setAttribute("role", "status");
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  if (bar) { bar.hidden = !closed; bar.textContent = closed ? closedMsg() : ""; }
+  const btn = $("#sendBtn");
+  if (btn && !btn.dataset.busy) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.disabled = closed;
+    btn.textContent = closed ? "Ordering is closed" : btn.dataset.label;
+  }
+  let note = document.getElementById("closedNote");
+  if (closed && !note && btn) {
+    note = document.createElement("p"); note.id = "closedNote"; note.className = "closednote";
+    btn.parentNode.insertBefore(note, btn);
+  }
+  if (note) { note.hidden = !closed; note.textContent = closed ? closedMsg() : ""; }
+}
+window.addEventListener("ex-store", applyStore);
+applyStore();
 
 /* ---- Place order: goes straight to the owner's order list ---- */
 let attempt = null; /* keeps the same reference if the first try was slow, so an order is never saved twice */
@@ -119,6 +148,9 @@ function showDone(ref, name, phone, d) {
   $("#donePay").href = YOCO_URL;
   $("#doneOnline").hidden = d.payMethod === "collect";
   $("#doneCollect").hidden = d.payMethod !== "collect";
+  $("#doneCollect").innerHTML = d.mode === "Delivery"
+    ? '<p class="done-lead">You will pay cash on delivery.</p><p>Please have <b>' + amt + '</b> plus the delivery fee ready when your order arrives, and tell us your order number <b>' + ref + '</b>.</p>'
+    : '<p class="done-lead">You will pay when you collect.</p><p>Please pay <b>' + amt + '</b> when you collect, and tell us your order number <b>' + ref + '</b>.</p>';
   $("#orderDone").hidden = false;
   ["cName", "cPhone", "cAddr", "cNote"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
   attempt = null;
@@ -127,12 +159,13 @@ $("#doneClose").onclick = () => { $("#orderDone").hidden = true; closeCart(); re
 
 $("#sendBtn").onclick = async () => {
   if (!cart.length) return;
+  if (storeClosed()) { toast(closedMsg()); return; }
   const name = $("#cName").value.trim();
   const mode = document.querySelector("input[name=mode]:checked").value;
   const addr = $("#cAddr").value.trim();
   const note = $("#cNote").value.trim();
   const phone = $("#cPhone").value.trim();
-  const payMethod = mode === "Delivery" ? "online" : document.querySelector("input[name=paym]:checked").value;
+  const payMethod = document.querySelector("input[name=paym]:checked").value;
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (phone.replace(/\D/g, "").length < 9) { toast("Please enter your phone number"); $("#cPhone").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
@@ -155,7 +188,7 @@ $("#sendBtn").onclick = async () => {
   if (!attempt || attempt.sig !== sig) attempt = { sig: sig, ref: null, slow: false };
 
   const btn = $("#sendBtn"), label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Sending your order...";
+  btn.dataset.busy = "1"; btn.disabled = true; btn.textContent = "Sending your order...";
   try {
     const r = window.exOrders.save(data, attempt.ref);
     attempt.ref = r.ref;
@@ -172,7 +205,8 @@ $("#sendBtn").onclick = async () => {
       toast("Sorry, we could not send your order. Please try again, or call " + PHONE_SHOW + ".");
     }
   }
-  btn.disabled = false; btn.textContent = label;
+  delete btn.dataset.busy; btn.disabled = false; btn.textContent = label;
+  applyStore();
 };
 
 /* ---- Lightbox (tap a photo to enlarge) ---- */
