@@ -120,6 +120,8 @@ a{color:inherit}
 .shop input{width:100%;background:#0e0e10;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-size:.92rem;margin-top:10px}
 .shop .hint{margin:6px 0 0;font-size:.78rem}
 .acts .ready{background:#143d2b;border-color:#1f7a50;color:#4be0a0;font-weight:700}
+.fl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle}
+.fl.mild{background:#f8c91c;color:#1a1300!important}.fl.sweet{background:#f07d1a;color:#fff!important}.fl.hot{background:#e10613;color:#fff!important}
 #slip{display:none}
 @media print{
   body{background:#fff!important;color:#000!important}
@@ -231,6 +233,8 @@ a{color:inherit}
   const LABEL = { new: "New", paid: "Paid", preparing: "Preparing", ready: "Ready", done: "Done", cancelled: "Cancelled" };
   const money = (c) => "R" + (c / 100).toFixed(2).replace(/\.00$/, "");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const FLC = { "Mild": "mild", "Sweet Chilli": "sweet", "Hot": "hot" };
+  const flTag = (f) => FLC[f] ? '<span class="fl ' + FLC[f] + '">' + esc(f) + "</span>" : "";
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
   let stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
@@ -335,7 +339,7 @@ a{color:inherit}
   }
 
   function card(o, fresh) {
-    const items = (o.items || []).map((i) => "<li><span>" + esc(i.q) + "&times;</span><span>" + esc(i.n) + "</span></li>").join("");
+    const items = (o.items || []).map((i) => "<li><span>" + esc(i.q) + "&times;</span><span>" + esc(i.n) + (flTag(i.f)) + "</span></li>").join("");
     const wa = waNum(o.phone);
     const phone = o.phone ? '<a href="tel:' + esc(o.phone.replace(/[^\d+]/g, "")) + '">' + esc(o.phone) + "</a>" : "No phone given";
     const seg = STATUS.map(([k, l]) => '<button data-id="' + esc(o.id) + '" data-s="' + k + '" class="' + (o.status === k ? "on" : "") + '">' + l + "</button>").join("");
@@ -491,7 +495,7 @@ a{color:inherit}
     L.push(o.name || ""); L.push(o.phone || "");
     L.push(del ? "DELIVERY" + (o.address ? ": " + o.address : "") : "COLLECTION");
     L.push("--");
-    (o.items || []).forEach((i) => L.push((i.q | 0) + " x " + i.n));
+    (o.items || []).forEach((i) => L.push((i.q | 0) + " x " + i.n + (FLC[i.f] ? " (" + i.f + ")" : "")));
     if (o.note) { L.push("--"); L.push("Note: " + o.note); }
     L.push("--");
     L.push("Total: " + money(o.total || 0) + (del ? " (+ delivery fee)" : ""));
@@ -562,8 +566,10 @@ a{color:inherit}
     if (counts && !o.stockApplied) { sign = -1; upd.stockApplied = true; }
     else if (!counts && o.stockApplied) { sign = 1; upd.stockApplied = false; }
     if (sign) {
+      const sums = {};
+      (o.items || []).forEach((i) => { const k = sid(i.n); if (typeof stockQ[k] === "number") sums[k] = (sums[k] || 0) + (i.q | 0); });
       const qty = {};
-      (o.items || []).forEach((i) => { const k = sid(i.n); if (typeof stockQ[k] === "number") qty[k] = U.increment(sign * (i.q | 0)); });
+      Object.keys(sums).forEach((k) => { qty[k] = U.increment(sign * sums[k]); });
       if (Object.keys(qty).length) batch.set(stockRef(), { qty: qty, updatedAt: U.serverTimestamp() }, { merge: true });
     }
     batch.update(db.collection("orders").doc(id), upd);

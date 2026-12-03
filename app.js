@@ -31,7 +31,7 @@ const MENU = [
       { n: "Double Cheese Burger + Ama Fries", p: 85 },
       { n: "Double Bacon Cheese Burger + Ama Fries", p: 100 }
   ]},
-  { cat: "Chicken", items: [
+  { cat: "Chicken", flavours: true, items: [
       { n: "Quarter Chicken + Ama Fries", p: 60 },
       { n: "Quarter Chicken + Pap + 2 Sides", p: 65 },
       { n: "Half Chicken + Ama Fries", p: 80 },
@@ -69,8 +69,8 @@ const PLATTERS = [
 window.EX_MSGS = ["Delivery now available \u2022 Order online", "Fresh bakery every morning \u2022 see our Bakery", "Weekend Special: 6 wings & fries R60", "Kota from R40"];
 
 /* Wings and platters also appear in search results */
-MENU.push({ cat: "Weekend Special", searchOnly: true, items: SPECIAL.map((s) => ({ n: s.n, p: s.p, cartName: "Weekend Special: " + s.n })) });
-MENU.push({ cat: "Meat Platters", searchOnly: true, items: PLATTERS.map((x) => ({ n: x.n, d: x.inc.join(", "), p: x.p, cartName: x.n + " (" + x.inc.join(", ") + ")" })) });
+MENU.push({ cat: "Weekend Special", searchOnly: true, flavours: true, items: SPECIAL.map((s) => ({ n: s.n, p: s.p, cartName: "Weekend Special: " + s.n })) });
+MENU.push({ cat: "Meat Platters", searchOnly: true, flavours: true, items: PLATTERS.map((x) => ({ n: x.n, d: x.inc.join(", "), p: x.p, cartName: x.n + " (" + x.inc.join(", ") + ")" })) });
 
 createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResults" });
 
@@ -82,7 +82,8 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
     d.innerHTML = "<b></b><span class='price'></span><button class='add'>Add</button>";
     d.querySelector("b").textContent = s.n;
     d.querySelector(".price").textContent = money(cents(s.p));
-    d.querySelector(".add").onclick = () => addToCart("Weekend Special: " + s.n, s.p);
+    const fp = flavourPicker(); d.appendChild(fp.el);
+    d.querySelector(".add").onclick = () => addToCart("Weekend Special: " + s.n, s.p, fp.get());
     exWatch(d.querySelector(".add"), "Weekend Special: " + s.n, d);
     box.appendChild(d);
   });
@@ -94,7 +95,8 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
     d.querySelector("h4").textContent = x.n;
     x.inc.forEach((t) => { const li = document.createElement("li"); li.textContent = t; d.querySelector("ul").appendChild(li); });
     d.querySelector(".price").textContent = money(cents(x.p));
-    d.querySelector(".btn").onclick = () => addToCart(x.n + " (" + x.inc.join(", ") + ")", x.p);
+    const fp = flavourPicker(); d.insertBefore(fp.el, d.querySelector(".btn"));
+    d.querySelector(".btn").onclick = () => addToCart(x.n + " (" + x.inc.join(", ") + ")", x.p, fp.get());
     exWatch(d.querySelector(".btn"), x.n + " (" + x.inc.join(", ") + ")", d);
     pb.appendChild(d);
   });

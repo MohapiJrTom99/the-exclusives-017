@@ -38,6 +38,26 @@ function exWatch(btn, name, row) {
 }
 window.addEventListener("ex-stock", () => stockWatch.forEach((f) => f()));
 
+/* ---- Flavours: Mild (yellow), Sweet Chilli (orange), Hot (red). Optional, picked on the menu. ---- */
+const FLAVOURS = [{ k: "Mild", cls: "mild" }, { k: "Sweet Chilli", cls: "sweet" }, { k: "Hot", cls: "hot" }];
+const flClass = (k) => { const f = FLAVOURS.find((x) => x.k === k); return f ? f.cls : ""; };
+/* builds the three coloured buttons; tap one to choose it, tap again to clear. Returns { el, get } */
+function flavourPicker() {
+  const el = document.createElement("div");
+  el.className = "flv"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Choose a flavour (optional)");
+  let cur = "";
+  FLAVOURS.forEach((f) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "flv-b " + f.cls; b.textContent = f.k; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      cur = cur === f.k ? "" : f.k;
+      el.querySelectorAll(".flv-b").forEach((x) => { const on = x.textContent === cur; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    };
+    el.appendChild(b);
+  });
+  return { el: el, get: () => cur };
+}
+
 const YOCO_URL = "https://pay.yoco.com/est-o17-thee-exclusives";
 const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Exclusives, I have a question.");
 ["heroWa", "contactWa", "waFloat", "footWa", "footWaIcon", "bucketWa"].forEach((id) => { const el = document.getElementById(id); if (el) el.href = waLink; });
@@ -50,11 +70,13 @@ function toast(t) {
   clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1800);
 }
 
-function addToCart(name, price) {
-  const f = cart.find((x) => x.n === name);
+const inCart = (name) => cart.reduce((a, x) => a + (x.n === name ? x.q : 0), 0); /* all flavours of one item share its stock */
+function addToCart(name, price, flavour) {
+  flavour = FLAVOURS.some((x) => x.k === flavour) ? flavour : "";
+  const f = cart.find((x) => x.n === name && (x.f || "") === flavour);
   const left = stockQty(name);
-  if (left !== undefined && (f ? f.q : 0) >= left) { toast(left <= 0 ? "Sorry, " + name + " is sold out" : "Only " + left + " left of " + name); return; }
-  if (f) f.q++; else cart.push({ n: name, c: cents(price), q: 1 });
+  if (left !== undefined && inCart(name) >= left) { toast(left <= 0 ? "Sorry, " + name + " is sold out" : "Only " + left + " left of " + name); return; }
+  if (f) f.q++; else { const it = { n: name, c: cents(price), q: 1 }; if (flavour) it.f = flavour; cart.push(it); }
   const od = $("#orderDone"); if (od) od.hidden = true;
   save(); renderCart(); toast("Added to your order");
   const b = $("#cartBtn"); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
@@ -70,13 +92,14 @@ function renderCart() {
     r.className = "line";
     r.innerHTML = "<div class='nm'><span></span><small></small></div><div class='qty'><button>&minus;</button><span></span><button>+</button></div>";
     r.querySelector(".nm span").textContent = it.n;
+    if (it.f && flClass(it.f)) { const t = document.createElement("em"); t.className = "flt " + flClass(it.f); t.textContent = it.f; r.querySelector(".nm span").after(t); }
     r.querySelector("small").textContent = money(it.c) + " each";
     r.querySelector(".qty span").textContent = it.q;
     const [minus, plus] = r.querySelectorAll("button");
     minus.onclick = () => { it.q--; if (it.q <= 0) cart.splice(i, 1); save(); renderCart(); };
     plus.onclick = () => {
       const left = stockQty(it.n);
-      if (left !== undefined && it.q >= left) { toast("Only " + left + " left of " + it.n); return; }
+      if (left !== undefined && inCart(it.n) >= left) { toast("Only " + left + " left of " + it.n); return; }
       it.q++; save(); renderCart();
     };
     wrap.appendChild(r);
@@ -169,7 +192,7 @@ $("#sendBtn").onclick = async () => {
   if (!name) { toast("Please enter your name"); $("#cName").focus(); return; }
   if (phone.replace(/\D/g, "").length < 9) { toast("Please enter your phone number"); $("#cPhone").focus(); return; }
   if (mode === "Delivery" && !addr) { toast("Please enter your delivery address"); $("#cAddr").focus(); return; }
-  const gone = cart.find((it) => { const q = stockQty(it.n); return q !== undefined && it.q > q; });
+  const gone = cart.find((it) => { const q = stockQty(it.n); return q !== undefined && inCart(it.n) > q; });
   if (gone) {
     const q = stockQty(gone.n);
     toast(q <= 0 ? "Sorry, " + gone.n + " is sold out. Please remove it from your order." : "Sorry, only " + q + " left of " + gone.n + ". Please lower the number.");
@@ -181,7 +204,7 @@ $("#sendBtn").onclick = async () => {
   cart.forEach((it) => { total += it.c * it.q; });
   const data = {
     name: name, phone: phone, mode: mode, address: addr, note: note, total: total, payMethod: payMethod,
-    items: cart.map((it) => ({ n: it.n, q: it.q, c: it.c })),
+    items: cart.map((it) => (it.f ? { n: it.n, q: it.q, c: it.c, f: it.f } : { n: it.n, q: it.q, c: it.c })),
     site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
   };
   const sig = JSON.stringify([data.items, name, phone, payMethod]);
@@ -269,10 +292,12 @@ function createMenu(opts) {
         const p = row.querySelector("p"); if (it.d) p.textContent = it.d; else p.remove();
         row.querySelector(".price").textContent = money(cents(it.p));
         const addBtn = row.querySelector(".add");
+        let picker = null;
+        if (c.flavours) { picker = flavourPicker(); row.querySelector(".info").appendChild(picker.el); }
         const leftQ = stockQty(it.cartName || it.n);
         if (leftQ !== undefined && leftQ > 0 && leftQ <= 5) { const lf = document.createElement("span"); lf.className = "left"; lf.textContent = "Only " + leftQ + " left"; row.querySelector(".info").appendChild(lf); }
         if (isOut(it.cartName || it.n)) { row.classList.add("soldout"); addBtn.disabled = true; addBtn.classList.add("out"); addBtn.textContent = "Sold out"; }
-        else addBtn.onclick = () => addToCart(it.cartName || it.n, it.p);
+        else addBtn.onclick = () => addToCart(it.cartName || it.n, it.p, picker ? picker.get() : "");
         grid.appendChild(row);
       });
       listEl.appendChild(sec);

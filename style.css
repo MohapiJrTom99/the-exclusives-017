@@ -354,3 +354,17 @@ button.out{background:#9a9a9a!important;border-color:#9a9a9a!important;color:#ff
 .closedbar{background:#b00812;color:#fff;text-align:center;font-weight:700;font-size:.9rem;padding:10px 14px;line-height:1.35}
 .closednote{background:#fdeaea;border:1px solid #e9a3a3;color:#7a0a12;border-radius:8px;padding:10px 12px;font-weight:600;font-size:.9rem;margin:0 0 10px;text-align:center}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* flavours: Mild = yellow, Sweet Chilli = orange, Hot = red */
+.flv{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.flv-b{border:2px solid;border-radius:999px;padding:5px 11px;font-size:.74rem;font-weight:700;line-height:1.1;cursor:pointer;background:#fff;font-family:inherit}
+.flv-b.mild{border-color:#f2b705;color:#7a5a00}.flv-b.sweet{border-color:#f07d1a;color:#8a3d00}.flv-b.hot{border-color:#e10613;color:#b00812}
+.flv-b.mild.on{background:#f8c91c;color:#1a1300;border-color:#f8c91c}
+.flv-b.sweet.on{background:#f07d1a;color:#fff;border-color:#f07d1a}
+.flv-b.hot.on{background:#e10613;color:#fff;border-color:#e10613}
+.flv-b.on::before{content:"\2713 "}
+.deal-opt{flex-wrap:wrap}
+.deal-opt .flv{flex-basis:100%;margin-top:2px}
+.platter .flv{margin:0}
+.flt{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-style:normal;font-size:.7rem;font-weight:800;vertical-align:middle}
+.flt.mild{background:#f8c91c;color:#1a1300}.flt.sweet{background:#f07d1a;color:#fff}.flt.hot{background:#e10613;color:#fff}

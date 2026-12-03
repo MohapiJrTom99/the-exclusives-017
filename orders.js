@@ -67,7 +67,11 @@
           mode: o.mode === "Delivery" ? "Delivery" : "Collection",
           address: String(o.address || "").slice(0, 200),
           note: String(o.note || "").slice(0, 300),
-          items: (o.items || []).slice(0, 40).map(function (i) { return { n: String(i.n).slice(0, 100), q: i.q | 0, c: i.c | 0 }; }),
+          items: (o.items || []).slice(0, 40).map(function (i) {
+            var r = { n: String(i.n).slice(0, 100), q: i.q | 0, c: i.c | 0 };
+            if (i.f === "Mild" || i.f === "Sweet Chilli" || i.f === "Hot") r.f = i.f;
+            return r;
+          }),
           total: o.total | 0,
           site: o.site === "bakery" ? "bakery" : "eats",
           payMethod: o.payMethod === "collect" ? "collect" : "online",
