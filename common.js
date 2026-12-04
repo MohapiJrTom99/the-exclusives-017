@@ -108,11 +108,28 @@ function renderCart() {
   $("#cartTotal").textContent = money(total);
   $("#cartEmpty").hidden = cart.length > 0;
   $("#checkout").hidden = cart.length === 0;
+  if (typeof syncBar === "function" && typeof orderBar !== "undefined") syncBar();
 }
 
 const drawer = $("#drawer"), overlay = $("#overlay");
-function openCart() { drawer.classList.add("on"); overlay.classList.add("on"); drawer.setAttribute("aria-hidden", "false"); }
-function closeCart() { drawer.classList.remove("on"); overlay.classList.remove("on"); drawer.setAttribute("aria-hidden", "true"); }
+
+/* ---- Bottom "View your order" bar (phones): always in thumb reach, hides while the order panel is open ---- */
+const orderBar = document.createElement("button");
+orderBar.id = "orderBar"; orderBar.type = "button"; orderBar.className = "orderbar"; orderBar.hidden = true;
+orderBar.innerHTML = '<span class="ob-n" id="obN">0</span><span class="ob-l">View your order</span><span class="ob-t" id="obT"></span>';
+document.body.appendChild(orderBar);
+function syncBar() {
+  const n = cart.reduce((a, x) => a + x.q, 0), t = cart.reduce((a, x) => a + x.q * x.c, 0);
+  const show = n > 0 && !drawer.classList.contains("on");
+  if (show && orderBar.hidden) { orderBar.classList.remove("in"); void orderBar.offsetWidth; orderBar.classList.add("in"); }
+  orderBar.hidden = !show;
+  document.body.classList.toggle("has-bar", show);
+  $("#obN").textContent = n; $("#obT").textContent = money(t);
+  orderBar.setAttribute("aria-label", "View your order, " + n + (n === 1 ? " item, " : " items, ") + money(t));
+}
+function openCart() { drawer.classList.add("on"); overlay.classList.add("on"); drawer.setAttribute("aria-hidden", "false"); syncBar(); }
+function closeCart() { drawer.classList.remove("on"); overlay.classList.remove("on"); drawer.setAttribute("aria-hidden", "true"); syncBar(); }
+orderBar.onclick = openCart;
 $("#cartBtn").onclick = openCart;
 $("#closeCart").onclick = closeCart;
 overlay.onclick = closeCart;
@@ -251,6 +268,13 @@ setInterval(() => {
 }, 4000);
 
 /* ---- Menu builder: chips + item rows + search ---- */
+/* little picture for each category button */
+const CAT_ICONS = [["extra", "\u2795"], ["kota", "\u{1F96A}"], ["cheese", "\u{1F9C0}"], ["chip", "\u{1F35F}"], ["burger", "\u{1F354}"], ["chicken", "\u{1F357}"], ["wing", "\u{1F357}"], ["wrap", "\u{1F32F}"], ["drink", "\u{1F964}"], ["tea", "\u2615"], ["coffee", "\u2615"], ["bake", "\u{1F950}"], ["bucket", "\u{1F381}"], ["cake", "\u{1F382}"], ["bread", "\u{1F956}"], ["all", "\u{1F37D}\uFE0F"]];
+const catIcon = (nm) => { const k = String(nm).toLowerCase(); const f = CAT_ICONS.find((x) => k.includes(x[0])); return f ? f[1] : ""; };
+/* the sticky bar sits just under the header, so tell the CSS how tall the header is */
+function setHdr() { const h = document.querySelector(".site-header"); if (h) document.documentElement.style.setProperty("--hdr", h.offsetHeight + "px"); }
+setHdr(); window.addEventListener("resize", setHdr); window.addEventListener("load", setHdr);
+
 function createMenu(opts) {
   const chipsEl = $(opts.chips), listEl = $(opts.list), noRes = $(opts.noResults);
   const MENU = opts.menu;
@@ -261,8 +285,15 @@ function createMenu(opts) {
     ["All"].concat(MENU.filter((c) => !c.searchOnly).map((c) => c.cat)).forEach((nm) => {
       const b = document.createElement("button");
       b.className = "chip" + (nm === active ? " on" : "");
-      b.textContent = nm;
-      b.onclick = () => { active = nm; renderChips(); render(); };
+      b.dataset.cat = nm;
+      const ic = catIcon(nm);
+      if (ic) { const s = document.createElement("span"); s.className = "chip-ic"; s.setAttribute("aria-hidden", "true"); s.textContent = ic; b.appendChild(s); }
+      b.appendChild(document.createTextNode(nm));
+      b.onclick = () => {
+        active = nm; renderChips(); render();
+        const top = listEl.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 60) - 70;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      };
       chipsEl.appendChild(b);
     });
   }
@@ -286,7 +317,7 @@ function createMenu(opts) {
         shown++;
         const row = document.createElement("div");
         row.className = "item";
-        row.innerHTML = "<span class='ico'></span><div class='info'><h4></h4><p></p></div><div class='price'></div><button class='add'>Add</button>";
+        row.innerHTML = "<span class='ico'></span><div class='info'><h4></h4><p></p></div><div class='foot'><div class='price'></div><button class='add'>Add</button></div>";
         const ico = row.querySelector(".ico"); if (it.icon) ico.textContent = it.icon; else ico.remove();
         row.querySelector("h4").textContent = it.n;
         const p = row.querySelector("p"); if (it.d) p.textContent = it.d; else p.remove();

@@ -101,3 +101,30 @@ createMenu({ menu: MENU, chips: "#chips", list: "#menuList", noResults: "#noResu
     pb.appendChild(d);
   });
 })();
+
+/* Deals strip at the top of the menu: tap a deal to jump to it */
+(function () {
+  const chipsEl = $("#chips"); if (!chipsEl) return;
+  const priceOf = (cat) => { const c = MENU.find((x) => x.cat === cat); return c ? Math.min.apply(null, c.items.map((i) => i.p)) : null; };
+  const fmt = (p) => "R" + (p % 1 === 0 ? p : p.toFixed(2));
+  const goCat = (cat) => { const b = Array.prototype.find.call(chipsEl.children, (x) => x.dataset.cat === cat); if (b) b.click(); };
+  const deals = [
+    { tag: "Weekend special", name: SPECIAL[0].n, price: fmt(SPECIAL[0].p), go: () => { location.hash = "#special"; } },
+    { tag: PLATTERS[0].n, name: PLATTERS[0].inc.join(", "), price: fmt(PLATTERS[0].p), go: () => { location.hash = "#platters"; } },
+    { tag: "Kotas from", name: "Stacked on egg-toasted bread", price: fmt(priceOf("Kota Menu")), go: () => goCat("Kota Menu") },
+    { tag: "Cheese Boys from", name: "Loaded chips, cheddar and bacon", price: fmt(priceOf("Cheese Boys")), go: () => goCat("Cheese Boys") }
+  ];
+  const box = document.createElement("div");
+  box.className = "deals"; box.setAttribute("aria-label", "Deals");
+  deals.forEach((d) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dealcard";
+    b.innerHTML = "<span class='dc-tag'></span><span class='dc-price'></span><span class='dc-name'></span>";
+    b.querySelector(".dc-tag").textContent = d.tag;
+    b.querySelector(".dc-price").textContent = d.price;
+    b.querySelector(".dc-name").textContent = d.name;
+    b.onclick = d.go;
+    box.appendChild(b);
+  });
+  chipsEl.parentNode.insertBefore(box, chipsEl);
+})();
