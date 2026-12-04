@@ -516,3 +516,6 @@ body.sv-open{overflow:hidden}
 .strip span{font-size:.9rem}
 .why-card p,.faq p,.c-card p,.s-card p,.au-tile p,.platter ul,.pay-step p,.k-body p{font-size:1rem;line-height:1.55}
 .foot-brand p,.site-footer .foot-top a:not(.btn){font-weight:500}
+
+/* ---- handwritten style for the lines under the big headings ---- */
+.hero .lead,.b-hero .lead{font-family:'Caveat','Fredoka',cursive;font-weight:700;font-size:1.65rem;line-height:1.25;letter-spacing:.01em}
