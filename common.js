@@ -9,6 +9,7 @@ const PHONE_SHOW = "082 976 4508";
 
 const $ = (s) => document.querySelector(s);
 const cents = (r) => Math.round(r * 100);
+const TIP = { v: 0, reset: function () { this.v = 0; if (typeof tipSync === "function") tipSync(); } };
 const money = (c) => "R" + (c % 100 === 0 ? (c / 100) + ".00" : (c / 100).toFixed(2));
 
 /* ---- Cart (saved in the browser, shared by both pages) ---- */
@@ -105,7 +106,7 @@ function renderCart() {
     wrap.appendChild(r);
   });
   $("#cartCount").textContent = count;
-  $("#cartTotal").textContent = money(total);
+  $("#cartTotal").textContent = money(total + (cart.length ? TIP.v * 100 : 0));
   $("#cartEmpty").hidden = cart.length > 0;
   $("#checkout").hidden = cart.length === 0;
   if (typeof syncBar === "function" && typeof orderBar !== "undefined") syncBar();
@@ -192,6 +193,7 @@ function showDone(ref, name, phone, d) {
     ? '<p class="done-lead">You will pay cash on delivery.</p><p>Please have <b>' + amt + '</b> plus the delivery fee ready when your order arrives, and tell us your order number <b>' + ref + '</b>.</p>'
     : '<p class="done-lead">You will pay when you collect.</p><p>Please pay <b>' + amt + '</b> when you collect, and tell us your order number <b>' + ref + '</b>.</p>';
   $("#orderDone").hidden = false;
+  TIP.reset();
   ["cName", "cPhone", "cAddr", "cNote"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
   attempt = null;
 }
@@ -219,9 +221,11 @@ $("#sendBtn").onclick = async () => {
 
   let total = 0;
   cart.forEach((it) => { total += it.c * it.q; });
+  const tipC = Math.max(0, Math.min(500, TIP.v | 0)) * 100;
+  total += tipC;
   const data = {
     name: name, phone: phone, mode: mode, address: addr, note: note, total: total, payMethod: payMethod,
-    items: cart.map((it) => (it.f ? { n: it.n, q: it.q, c: it.c, f: it.f } : { n: it.n, q: it.q, c: it.c })),
+    items: cart.map((it) => (it.f ? { n: it.n, q: it.q, c: it.c, f: it.f } : { n: it.n, q: it.q, c: it.c })).concat(tipC ? [{ n: "Tip", q: 1, c: tipC }] : []),
     site: /bakery/i.test(location.pathname) ? "bakery" : "eats"
   };
   const sig = JSON.stringify([data.items, name, phone, payMethod]);
@@ -597,4 +601,41 @@ const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
     g.remove(); document.documentElement.classList.remove("reg-lock");
     toast("Welcome, " + name.split(" ")[0] + "!");
   });
+})();
+
+
+/* ---- Tip (optional thank-you added to the order) ---- */
+var tipSync;
+(function () {
+  const anchor = $("#cName") && $("#cName").closest(".field"); if (!anchor) return;
+  const f = document.createElement("div"); f.className = "field tipbox"; f.id = "tipBox";
+  f.innerHTML = '<label>Add a tip for our team? (optional)</label><div class="tipchips">' +
+    [0, 5, 10, 20].map((v) => '<button type="button" data-t="' + v + '">' + (v ? "R" + v : "No tip") + "</button>").join("") +
+    '<button type="button" data-t="x">Other</button></div>' +
+    '<input id="tipOther" type="number" inputmode="numeric" min="1" max="500" placeholder="Amount in Rand, e.g. 15" hidden>' +
+    '<p class="tiny" id="tipNote">A thank-you if you loved the service. It is added to your total.</p>';
+  anchor.before(f);
+  let other = false;
+  tipSync = function () {
+    f.querySelectorAll("[data-t]").forEach((b) => {
+      const on = b.dataset.t === "x" ? other : (!other && +b.dataset.t === TIP.v);
+      b.classList.toggle("on", on);
+    });
+    const o = $("#tipOther"); o.hidden = !other; if (!other) o.value = "";
+    $("#tipNote").textContent = TIP.v > 0 ? "Thank you! R" + TIP.v + " tip added to your total." : "A thank-you if you loved the service. It is added to your total.";
+    if (typeof renderCart === "function") renderCart();
+  };
+  f.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    if (b.dataset.t === "x") { other = true; TIP.v = 0; tipSync(); $("#tipOther").focus(); return; }
+    other = false; TIP.v = +b.dataset.t; tipSync();
+  });
+  $("#tipOther").addEventListener("input", (e) => {
+    let v = parseInt(e.target.value, 10); if (!(v > 0)) v = 0; v = Math.min(v, 500); TIP.v = v;
+    $("#tipNote").textContent = v > 0 ? "Thank you! R" + v + " tip added to your total." : "A thank-you if you loved the service. It is added to your total.";
+    renderCart();
+  });
+  const origReset = TIP.reset;
+  TIP.reset = function () { other = false; origReset.call(this); };
+  tipSync();
 })();
