@@ -122,6 +122,14 @@ a{color:inherit}
 .acts .ready{background:#143d2b;border-color:#1f7a50;color:#4be0a0;font-weight:700}
 .fl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle}
 .fl.mild{background:#f8c91c;color:#1a1300!important}.fl.sweet{background:#f07d1a;color:#fff!important}.fl.hot{background:#e10613;color:#fff!important}
+.fbtop{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:.88rem}
+.fbtop h4{font-size:.8rem;color:var(--muted);margin:8px 0 6px;text-transform:uppercase;letter-spacing:.05em}.fbtop h4:first-child{margin-top:0}
+.fbtop span{display:inline-block;background:#0e0e10;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;font-size:.8rem}.fbtop span b{color:#4be0a0}
+.fbtop span.bad b{color:#ff8a8a}
+.fb{background:var(--card);border:1px solid var(--line);border-left:5px solid #f8c91c;border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.fb.low{border-left-color:#e10613}.fb.high{border-left-color:#4be0a0}
+.fb-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.fb-h small{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.fb p{margin-top:6px;font-size:.9rem;word-break:break-word}.fb .tg{color:var(--muted);font-size:.82rem}
 .cu{background:var(--card);border:1px solid var(--line);border-left:5px solid #4b8bf5;border-radius:12px;padding:13px 14px;margin-bottom:10px}
 .cu-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .cu-h b{font-size:1.05rem}.cu-h small{color:var(--muted);font-size:.74rem;white-space:nowrap}
@@ -169,6 +177,7 @@ a{color:inherit}
     <button data-m="orders" class="on">Orders</button>
     <button data-m="stock">Stock</button>
     <button data-m="customers">Customers</button>
+    <button data-m="feedback">Feedback</button>
   </nav>
 
   <div id="ordersView">
@@ -240,6 +249,18 @@ a{color:inherit}
     <div id="cuList"></div>
     <p class="empty" id="cuEmpty" hidden>No customers yet.</p>
   </div>
+
+  <!-- FEEDBACK -->
+  <div id="feedbackView" hidden>
+    <div class="sum">
+      <div><b id="fbAvg">-</b><small>Average (of 5)</small></div>
+      <div class="hot"><b id="fbTotal">0</b><small>Answers</small></div>
+      <div><b id="fbWeek">0</b><small>This week</small></div>
+    </div>
+    <div class="fbtop" id="fbTop"></div>
+    <div id="fbList"></div>
+    <p class="empty" id="fbEmpty" hidden>No feedback yet. Customers can answer it from the menu (3 lines) on the website.</p>
+  </div>
 </main>
 
 <div id="slip" aria-hidden="true"></div>
@@ -270,7 +291,7 @@ a{color:inherit}
   const flTag = (f) => FLC[f] ? '<span class="fl ' + FLC[f] + '">' + esc(f) + "</span>" : "";
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
-  let customers = [], custUnsub = null, custFirst = true, stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
+  let feedback = [], fbUnsub = null, customers = [], custUnsub = null, custFirst = true, stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -292,6 +313,8 @@ a{color:inherit}
       if (shopUnsub) { shopUnsub(); shopUnsub = null; }
       if (custUnsub) { custUnsub(); custUnsub = null; }
       customers = []; custFirst = true;
+      if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+      feedback = [];
       orders = []; first = true;
       $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
       $("#pw").value = "";
@@ -306,6 +329,7 @@ a{color:inherit}
     startStock();
     startShop();
     startCustomers();
+    startFeedback();
     unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
       const added = [];
       snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
@@ -512,7 +536,43 @@ a{color:inherit}
     $("#ordersView").hidden = b.dataset.m !== "orders";
     $("#stockView").hidden = b.dataset.m !== "stock";
     $("#customersView").hidden = b.dataset.m !== "customers";
+    $("#feedbackView").hidden = b.dataset.m !== "feedback";
     if (b.dataset.m === "customers") renderCustomers();
+    if (b.dataset.m === "feedback") renderFeedback();
+  });
+
+  /* ---- feedback (survey answers) ---- */
+  const FACE = ["", "\u{1F620}", "\u{1F641}", "\u{1F610}", "\u{1F642}", "\u{1F60D}"];
+  function startFeedback() {
+    if (fbUnsub) fbUnsub();
+    fbUnsub = db.collection("feedback").orderBy("createdAt", "desc").limit(500).onSnapshot((snap) => {
+      feedback = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
+      renderFeedback();
+    }, () => {});
+  }
+  function renderFeedback() {
+    const n = feedback.length, weekAgo = Date.now() - 7 * 864e5;
+    const ms = (f) => (f.createdAt && f.createdAt.toDate ? f.createdAt.toDate().getTime() : Date.now());
+    $("#fbTotal").textContent = n;
+    $("#fbAvg").textContent = n ? (feedback.reduce((a, f) => a + (f.rating | 0), 0) / n).toFixed(1) : "-";
+    $("#fbWeek").textContent = feedback.filter((f) => ms(f) >= weekAgo).length;
+    const tally = (k) => { const m = {}; feedback.forEach((f) => (f[k] || []).forEach((x) => { m[x] = (m[x] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const chips = (arr, cls) => arr.length ? arr.map((e) => '<span class="' + cls + '">' + esc(e[0]) + " <b>" + e[1] + "</b></span>").join("") : '<span>none yet</span>';
+    $("#fbTop").hidden = !n;
+    $("#fbTop").innerHTML = '<h4>What customers like</h4>' + chips(tally("likes"), "") + '<h4>What to improve</h4>' + chips(tally("improve").filter((e) => e[0] !== "Nothing, all good"), "bad");
+    $("#fbEmpty").hidden = !!n;
+    $("#fbList").innerHTML = feedback.map((f) => {
+      const r = f.rating | 0, wa = String(f.phone || "").replace(/\D/g, "");
+      return '<div class="fb ' + (r <= 2 ? "low" : r >= 4 ? "high" : "") + '"><div class="fb-h"><b>' + (FACE[r] || "") + " " + r + "/5 &middot; " + esc(f.name || "Anonymous") + '</b><small>' + esc(fmtDate(new Date(ms(f)))) + "</small></div>" +
+        '<p class="tg">Likes: ' + esc((f.likes || []).join(", ") || "-") + "<br>Improve: " + esc((f.improve || []).join(", ") || "-") + " &middot; " + (f.site === "bakery" ? "Bakery" : "Eats") + "</p>" +
+        (f.comment ? "<p>" + esc(f.comment) + "</p>" : "") +
+        (wa ? '<div class="acts"><a class="wa" href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp</a><button data-fdel="' + esc(f.id) + '">Delete</button></div>' : '<div class="acts"><button data-fdel="' + esc(f.id) + '">Delete</button></div>') + "</div>";
+    }).join("");
+  }
+  $("#fbList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fdel]"); if (!b) return;
+    if (!confirm("Delete this feedback?")) return;
+    db.collection("feedback").doc(b.dataset.fdel).delete().catch(() => alert("Could not delete. Check your internet and try again."));
   });
 
   /* ---- customers (the database) ---- */

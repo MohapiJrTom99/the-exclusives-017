@@ -66,6 +66,22 @@
         });
       } catch (e) { return Promise.reject(e); }
     },
+    /* saves a survey answer (anonymous unless the customer is registered) */
+    saveFeedback: function (f) {
+      try {
+        var list = function (a) { return (a || []).slice(0, 10).map(function (x) { return String(x).slice(0, 40); }); };
+        return db.collection("feedback").add({
+          rating: Math.max(1, Math.min(5, f.rating | 0)),
+          likes: list(f.likes),
+          improve: list(f.improve),
+          comment: String(f.comment || "").slice(0, 500),
+          name: String(f.name || "").slice(0, 80),
+          phone: String(f.phone || "").slice(0, 15),
+          site: f.site === "bakery" ? "bakery" : "eats",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e) { return Promise.reject(e); }
+    },
     /* saves the order; returns { ref, done } where done settles when our server has it */
     save: function (o, ref) {
       ref = ref || makeRef();

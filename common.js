@@ -257,8 +257,127 @@ lb.onclick = () => lb.classList.remove("on");
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { lb.classList.remove("on"); closeCart(); } });
 
 /* ---- Nav ---- */
-$("#menuToggle").onclick = () => $("#nav").classList.toggle("on");
-document.querySelectorAll("#nav a").forEach((a) => a.onclick = () => $("#nav").classList.remove("on"));
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  let me = null; try { me = JSON.parse(localStorage.getItem("ex017cust") || "null"); } catch (e) {}
+  const links = [...document.querySelectorAll("#nav a")];
+  const main = links.filter((a) => !/^#(faq|contact)$/.test(a.getAttribute("href")) && !a.classList.contains("nav-switch"));
+  const sw = links.find((a) => a.classList.contains("nav-switch"));
+  const logo = document.querySelector(".logo img");
+  const d = document.createElement("div");
+  d.className = "nav-drawer"; d.id = "navDrawer"; d.setAttribute("aria-hidden", "true");
+  d.innerHTML =
+    '<div class="nd-top"><img src="' + (logo ? logo.getAttribute("src") : "images/logo.png") + '" alt=""><button class="nd-x" type="button" aria-label="Close menu">&times;</button></div>' +
+    '<div class="nd-hi">Hungry?</div>' +
+    '<p class="nd-sub">' + (me && me.name ? "Hi " + esc(String(me.name).split(" ")[0]) + ", what will it be today?" : "Fresh food from Kwa-Thema, Springs.") + "</p>" +
+    (sw ? '<a class="nd-card hot" href="' + esc(sw.getAttribute("href")) + '">' + esc(sw.textContent.replace(/[→ ]/g, "").trim()) + "</a>" : "") +
+    main.map((a) => '<a class="nd-card" href="' + esc(a.getAttribute("href")) + '">' + esc(a.textContent.trim()) + "</a>").join("") +
+    '<button class="nd-card dark" type="button" data-survey>Tell us what you think</button>' +
+    '<div class="nd-sup shut"><button type="button">Support</button><div class="nd-sl">' +
+    '<a href="#faq">FAQ</a><a href="#contact">Contact us</a><a href="#contact">Find us</a><a href="policies.html">Delivery &amp; policies</a></div></div>';
+  document.body.appendChild(d);
+  const open = () => { d.classList.add("on"); d.setAttribute("aria-hidden", "false"); document.body.classList.add("nd-open"); };
+  const close = () => { d.classList.remove("on"); d.setAttribute("aria-hidden", "true"); document.body.classList.remove("nd-open"); };
+  $("#menuToggle").onclick = open;
+  d.querySelector(".nd-x").onclick = close;
+  d.querySelector(".nd-sup>button").onclick = () => d.querySelector(".nd-sup").classList.toggle("shut");
+  d.addEventListener("click", (e) => { if (e.target.closest("a")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("resize", () => { if (innerWidth > 960) close(); });
+  d.querySelector("[data-survey]").onclick = () => { close(); window.exSurvey && window.exSurvey(); };
+})();
+
+/* ---- Hero slideshow ---- */
+(function () {
+  const box = $("#heroSlides"); if (!box) return;
+  const slides = [...box.querySelectorAll(".slide")], dots = $("#heroDots");
+  if (slides.length < 2) return;
+  let i = 0, t = null;
+  slides.forEach((s, n) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Show slide " + (n + 1)); b.onclick = () => { show(n); play(); }; dots.appendChild(b); });
+  function show(n) { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle("on", k === i)); [...dots.children].forEach((b, k) => b.classList.toggle("on", k === i)); }
+  function play() { clearInterval(t); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; t = setInterval(() => show(i + 1), 5500); }
+  let x0 = null;
+  box.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { show(i + (dx < 0 ? 1 : -1)); play(); } });
+  document.addEventListener("visibilitychange", () => (document.hidden ? clearInterval(t) : play()));
+  box.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", () => {
+    const k = a.dataset.go;
+    setTimeout(() => { const ch = [...document.querySelectorAll("#chips button")].find((b) => (b.dataset.cat || "").toLowerCase().includes(k)); if (ch) ch.click(); }, 50);
+  }));
+  show(0); play();
+})();
+
+/* ---- Survey (4 questions) ---- */
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const FACES = [["😠", "Bad"], ["🙁", "Meh"], ["😐", "OK"], ["🙂", "Good"], ["😍", "Great"]];
+  const LIKES = ["Taste", "Portion size", "Price", "Speed", "Delivery", "Packaging", "Friendly service"];
+  const FIX = ["Taste", "Portion size", "Price", "Waiting time", "Delivery", "Packaging", "More menu choice", "Nothing, all good"];
+  const KEY = "ex017survey";
+  let a, step, el;
+  function build() {
+    el = document.createElement("div"); el.className = "sv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Tell us what you think");
+    document.body.appendChild(el);
+    el.addEventListener("click", (e) => { if (e.target === el) close(); });
+  }
+  function close() { el.classList.remove("on"); document.body.classList.remove("sv-open"); }
+  function opts(list, key) {
+    return '<div class="sv-opts">' + list.map((o) => '<button type="button" data-k="' + key + '" data-v="' + esc(o) + '" class="' + (a[key].includes(o) ? "on" : "") + '">' + esc(o) + "</button>").join("") + "</div>";
+  }
+  function render() {
+    const q = [
+      ["How was your last experience with us?", '<div class="sv-faces">' + FACES.map((f, n) => '<button type="button" data-r="' + (n + 1) + '" class="' + (a.rating === n + 1 ? "on" : "") + '" aria-label="' + f[1] + '">' + f[0] + "<small>" + f[1] + "</small></button>").join("") + "</div>"],
+      ["What do you like most? (pick any)", opts(LIKES, "likes")],
+      ["What should we improve? (pick any)", opts(FIX, "improve")],
+      ["Anything else you want to tell us? (optional)", '<textarea id="svT" maxlength="500" placeholder="Your idea, a dish you want, or a problem you had">' + esc(a.comment) + "</textarea>"]
+    ][step];
+    const ok = step === 0 ? a.rating > 0 : step === 1 ? a.likes.length > 0 : step === 2 ? a.improve.length > 0 : true;
+    el.innerHTML = '<div class="sv-card"><div class="sv-h"><h3>Your feedback</h3><button class="sv-x" type="button" aria-label="Close">&times;</button></div>' +
+      '<p class="sv-p">Takes 30 seconds. Question ' + (step + 1) + " of 4.</p><div class=\"sv-bar\"><i style=\"width:" + (step + 1) * 25 + '%"></i></div>' +
+      '<p class="sv-q">' + q[0] + "</p>" + q[1] +
+      '<div class="sv-nav">' + (step > 0 ? '<button class="btn" type="button" data-back>Back</button>' : "") +
+      '<button class="btn btn-red" type="button" data-next' + (ok ? "" : " disabled") + ">" + (step === 3 ? "Send feedback" : "Next") + "</button></div></div>";
+  }
+  function done(msg) {
+    el.innerHTML = '<div class="sv-card"><div class="sv-thanks"><b>🙏</b><h3 style="font-family:Anton,sans-serif;font-weight:400;font-size:1.8rem;text-transform:uppercase">Thank you!</h3><p class="sv-p" style="margin:8px 0 18px">' + msg + '</p><button class="btn btn-red" type="button" data-close>Close</button></div></div>';
+  }
+  function submit() {
+    let me = null; try { me = JSON.parse(localStorage.getItem("ex017cust") || "null"); } catch (e) {}
+    const payload = { rating: a.rating, likes: a.likes, improve: a.improve, comment: a.comment.trim().slice(0, 500), name: me && me.name ? me.name : "", phone: me && me.phone ? me.phone : "", site: document.body.classList.contains("bakery") ? "bakery" : "eats" };
+    done("Sending...");
+    let tries = 0;
+    const go = () => {
+      if (window.exOrders && window.exOrders.saveFeedback) {
+        window.exOrders.saveFeedback(payload).then(() => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} done("We read every answer. It helps us make the food better."); }, () => done("Could not send right now. Please try again later."));
+      } else if (++tries < 20) setTimeout(go, 300);
+      else done("Could not send right now. Please try again later.");
+    };
+    go();
+  }
+  window.exSurvey = function () {
+    if (!el) build();
+    let last = 0; try { last = +localStorage.getItem(KEY) || 0; } catch (e) {}
+    a = { rating: 0, likes: [], improve: [], comment: "" }; step = 0;
+    if (Date.now() - last < 6 * 3600e3) { el.classList.add("on"); document.body.classList.add("sv-open"); done("You already sent feedback today. Thank you!"); return; }
+    render(); el.classList.add("on"); document.body.classList.add("sv-open");
+  };
+  document.addEventListener("click", (e) => {
+    if (!el || !el.classList.contains("on") || !el.contains(e.target)) return;
+    const t = e.target;
+    if (t.closest(".sv-x") || t.closest("[data-close]")) return close();
+    const r = t.closest("[data-r]"); if (r) { a.rating = +r.dataset.r; return render(); }
+    const o = t.closest("[data-k]");
+    if (o) {
+      const k = o.dataset.k, v = o.dataset.v, none = "Nothing, all good";
+      const i = a[k].indexOf(v);
+      if (i >= 0) a[k].splice(i, 1);
+      else { if (k === "improve") { if (v === none) a[k] = []; else a[k] = a[k].filter((x) => x !== none); } a[k].push(v); }
+      return render();
+    }
+    if (t.closest("[data-back]")) { const ta = $("#svT"); if (ta) a.comment = ta.value; step--; return render(); }
+    if (t.closest("[data-next]")) { const ta = $("#svT"); if (ta) a.comment = ta.value; if (step === 3) return submit(); step++; render(); }
+  });
+})();
 
 /* ---- Announcement bar (each page sets window.EX_MSGS) ---- */
 let mi = 0;
