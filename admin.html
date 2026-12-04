@@ -66,8 +66,9 @@ a{color:inherit}
 .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .acts a,.acts button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:8px 12px;font-size:.82rem;text-decoration:none}
 .acts .wa{border-color:#1f7a50;color:#4be0a0}
-.mtabs{display:flex;gap:6px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px}
-.mtabs button{flex:1;background:none;border:0;color:var(--muted);border-radius:8px;padding:11px;font-weight:700;font-size:.95rem}
+.mtabs{display:flex;gap:6px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mtabs::-webkit-scrollbar{display:none}
+.mtabs button{flex:1 0 auto;white-space:nowrap;padding-left:14px!important;padding-right:14px!important;background:none;border:0;color:var(--muted);border-radius:8px;padding:11px;font-weight:700;font-size:.9rem}
 .mtabs button.on{background:var(--red);color:#fff}
 .search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px 14px;font-size:1rem;margin-bottom:10px}
 .hint{color:var(--muted);font-size:.85rem;margin-bottom:14px}
@@ -123,7 +124,8 @@ a{color:inherit}
 .fl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle}
 .fl.mild{background:#f8c91c;color:#1a1300!important}.fl.sweet{background:#f07d1a;color:#fff!important}.fl.hot{background:#e10613;color:#fff!important}
 .evf{display:grid;gap:8px;margin-top:8px}.evf input,.evf textarea{width:100%;background:#0e0e10;border:1px solid var(--line);border-radius:10px;color:var(--text,#fff);padding:11px;font:inherit}
-.evf textarea{min-height:70px}.evrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.evf textarea{min-height:70px}.evrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.evf input,.evf textarea{min-width:0;max-width:100%}
+html,body{overflow-x:hidden}.wrap>*{min-width:0}
 .evc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px}
 .evc h4{font-size:1rem}.evc small{color:var(--muted)}.evc .ppl{margin-top:8px;font-size:.84rem;border-top:1px solid var(--line);padding-top:8px}
 .evc .ppl div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
@@ -265,9 +267,9 @@ a{color:inherit}
         <div class="evrow"><input id="evDate" type="date"><input id="evTime" placeholder="Time, e.g. 12:00 till late" maxlength="40"></div>
         <input id="evVenue" placeholder="Where it is" maxlength="120">
         <textarea id="evDesc" placeholder="A short description" maxlength="300"></textarea>
-        <div class="evrow"><input id="evPrice" type="number" inputmode="numeric" min="0" placeholder="Ticket price in Rand (0 = no tickets)"><input id="evImg" placeholder="Poster file name, e.g. images/junkfest2.jpg (optional)" maxlength="80"></div>
+        <div class="evrow"><input id="evPrice" type="number" inputmode="numeric" min="0" placeholder="Ticket R (0 = none)"><input id="evImg" placeholder="Poster file (optional)" maxlength="80"></div>
         <button class="primary" id="evSave" type="button">Publish event</button>
-        <p class="hint" id="evMsg"></p>
+        <p class="hint" id="evMsg">Poster file: send the picture to Claude first, then type its name here, for example images/junkfest2.jpg</p>
       </div>
     </div>
     <div id="evList"></div>
