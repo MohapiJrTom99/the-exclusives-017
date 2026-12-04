@@ -497,3 +497,22 @@ body.sv-open{overflow:hidden}
   .site-header .tools #searchBtn{order:-1}
   .site-header .tools .cart-btn{margin-left:auto}
 }
+
+/* ---- phone header v2: 3 lines on the left, logo in the middle, cart + search on the right ---- */
+@media(max-width:960px){
+  .site-header .tools #searchBtn{order:0}
+  .site-header .tools .burger{order:-1}
+  .nav-drawer{transform:translateX(-100%)}
+  .nav-drawer.on{transform:none}
+}
+
+/* ---- friendlier, slightly bolder small text ---- */
+:root{--muted:#4d4d4d}
+.lead,.sub,.cat-note,.item p,.k-body p,.strip span,.why-card p,.platter ul,.faq p,.c-card p,.s-card p,.au-tile p,.foot-brand p,.pay-step p,.pay-small,.inst-lead,.done-small,.nd-sub,.sv-p{font-family:'Fredoka','Montserrat',sans-serif;font-weight:500;letter-spacing:.01em}
+.lead{font-size:1.12rem;line-height:1.55;color:#fff}
+.sub{font-size:1.05rem}
+.item p{font-size:.88rem;line-height:1.4}
+.cat-note{font-size:.92rem}
+.strip span{font-size:.9rem}
+.why-card p,.faq p,.c-card p,.s-card p,.au-tile p,.platter ul,.pay-step p,.k-body p{font-size:1rem;line-height:1.55}
+.foot-brand p,.site-footer .foot-top a:not(.btn){font-weight:500}
