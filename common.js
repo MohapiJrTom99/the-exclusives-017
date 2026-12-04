@@ -274,7 +274,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { lb.class
     main.map((a) => '<a class="nd-card" href="' + esc(a.getAttribute("href")) + '">' + esc(a.textContent.trim()) + "</a>").join("") +
     '<button class="nd-card dark" type="button" data-survey>Tell us what you think</button>' +
     '<div class="nd-sup shut"><button type="button">Support</button><div class="nd-sl">' +
-    '<a href="#faq">FAQ</a><a href="#contact">Contact us</a><a href="#contact">Find us</a><a href="policies.html">Delivery &amp; policies</a></div></div>';
+    '<a href="#faq">FAQ</a><a href="#contact">Contact us</a><a href="#contact">Find us</a><a href="policies.html?v=4">Delivery &amp; policies</a></div></div>';
   document.body.appendChild(d);
   const open = () => { d.classList.add("on"); d.setAttribute("aria-hidden", "false"); document.body.classList.add("nd-open"); };
   const close = () => { d.classList.remove("on"); d.setAttribute("aria-hidden", "true"); document.body.classList.remove("nd-open"); };
@@ -568,7 +568,7 @@ const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
         '<label for="regName">Your name</label><input id="regName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Thabo Mokoena">' +
         '<label for="regPhone">Phone / WhatsApp number</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 082 123 4567">' +
         '<label for="regEmail">Email address</label><input id="regEmail" type="email" autocomplete="email" maxlength="120" placeholder="e.g. thabo@gmail.com">' +
-        '<label class="reg-ok"><input id="regOk" type="checkbox"> <span>I agree that The Exclusives 017 may keep these details and contact me about my orders. <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy</a></span></label>' +
+        '<label class="reg-ok"><input id="regOk" type="checkbox"> <span>I agree that The Exclusives 017 may keep these details and contact me about my orders. <a href="policies.html?v=4#privacy" target="_blank" rel="noopener">Privacy</a></span></label>' +
         '<p class="reg-err" id="regErr" role="alert"></p>' +
         '<button class="reg-btn" id="regBtn" type="submit">Register &amp; continue</button>' +
       '</form>' +

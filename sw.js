@@ -1,7 +1,7 @@
 /* The Exclusives 017 - lets the site install like an app.
    Pages are always fetched fresh when online, so updates show straight away.
    The saved copy is only used when the phone has no signal. */
-const CACHE = "ex017-v2";
+const CACHE = "ex017-v3";
 const SHELL = ["./", "index.html", "bakery.html", "policies.html", "admin.html", "admin.webmanifest", "style.css", "bakery.css", "common.js", "app.js", "bakery.js", "images/logo.png", "images/logo-white.png", "images/bakery-logo.png", "images/bakery-logo-white.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
