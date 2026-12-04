@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -127,6 +127,18 @@
 </section>
 
 <!-- TWO KITCHENS -->
+<section class="section promo" id="promo">
+  <h2 class="title">PACKED <span>FRESH</span></h2>
+  <p class="sub" style="text-align:center">Take a quick look at how your order leaves our kitchen.</p>
+  <div class="promo-wrap">
+    <video id="promoVid" class="promo-vid" poster="images/promo-poster.jpg" muted loop playsinline preload="none" aria-label="The Exclusives 017 packed orders">
+      <source data-src="video/exclusives-promo.mp4" type="video/mp4">
+    </video>
+    <button class="promo-snd" id="promoSnd" type="button" aria-label="Turn sound on">&#128263; Tap for sound</button>
+  </div>
+  <div class="hero-btns" style="justify-content:center;margin-top:18px"><a class="btn btn-red" href="#menu">Order now</a></div>
+</section>
+
 <section class="section kitchens-wrap">
   <h2 class="title">SAME INDUSTRY OF WORK.<br><span style="color:#e30613">TWO DIVISIONS.</span><br><span style="color:#f5b82e">ONE KITCHEN.</span></h2>
   <div class="kitchens">
@@ -403,7 +415,7 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script defer src="orders.js?v=4"></script>
-<script src="common.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script src="app.js?v=4"></script>
 <script src="events.js?v=1"></script>
 </body>

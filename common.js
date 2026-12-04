@@ -639,3 +639,17 @@ var tipSync;
   TIP.reset = function () { other = false; origReset.call(this); };
   tipSync();
 })();
+
+
+/* ---- Promo video: loads and plays only when on screen ---- */
+(function () {
+  const v = $("#promoVid"), snd = $("#promoSnd"); if (!v) return;
+  let loaded = false;
+  function load() { if (loaded) return; loaded = true; const s = v.querySelector("source"); s.src = s.dataset.src; v.load(); }
+  function play() { load(); const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) play(); else v.pause(); }), { threshold: 0.4 }).observe(v);
+  } else { play(); }
+  snd.onclick = () => { v.muted = !v.muted; snd.innerHTML = v.muted ? "&#128263; Tap for sound" : "&#128266; Sound on"; if (!v.muted) play(); };
+  v.addEventListener("click", () => { v.paused ? play() : v.pause(); });
+})();
