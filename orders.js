@@ -66,6 +66,29 @@
         });
       } catch (e) { return Promise.reject(e); }
     },
+    /* ---- events: list, who is coming, and "interested / going" taps ---- */
+    watchEvents: function (cb) {
+      try { return db.collection("events").onSnapshot(function (s) { cb(s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); }, function () { cb(null); }); } catch (e) { cb(null); return function () {}; }
+    },
+    watchGoers: function (eventId, cb) {
+      try { return db.collection("eventGoers").where("eventId", "==", eventId).onSnapshot(function (s) { cb(s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); }, function () {}); } catch (e) { return function () {}; }
+    },
+    goerId: function (eventId, phone) {
+      var txt = new TextEncoder().encode("ex017|" + eventId + "|" + phone);
+      return crypto.subtle.digest("SHA-256", txt).then(function (b) {
+        return eventId + "_" + Array.from(new Uint8Array(b)).slice(0, 10).map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      });
+    },
+    rsvp: function (eventId, me, status) {
+      var T = firebase.firestore.FieldValue.serverTimestamp();
+      var first = String(me.name || "").trim().split(/\s+/)[0].slice(0, 30) || "Guest";
+      var phone = String(me.phone || "").replace(/\D/g, "").slice(0, 15);
+      return window.exOrders.goerId(eventId, phone).then(function (gid) {
+        var a = db.collection("eventGoers").doc(gid).set({ eventId: eventId, firstName: first, status: status, updatedAt: T }, { merge: true });
+        var b = db.collection("eventLeads").doc(eventId + "_" + phone).set({ eventId: eventId, name: String(me.name || "").slice(0, 80), phone: phone, status: status, updatedAt: T }, { merge: true });
+        return Promise.all([a, b]).then(function () { return gid; });
+      });
+    },
     /* saves a survey answer (anonymous unless the customer is registered) */
     saveFeedback: function (f) {
       try {

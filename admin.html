@@ -122,6 +122,11 @@ a{color:inherit}
 .acts .ready{background:#143d2b;border-color:#1f7a50;color:#4be0a0;font-weight:700}
 .fl{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.7rem;font-weight:800;vertical-align:middle}
 .fl.mild{background:#f8c91c;color:#1a1300!important}.fl.sweet{background:#f07d1a;color:#fff!important}.fl.hot{background:#e10613;color:#fff!important}
+.evf{display:grid;gap:8px;margin-top:8px}.evf input,.evf textarea{width:100%;background:#0e0e10;border:1px solid var(--line);border-radius:10px;color:var(--text,#fff);padding:11px;font:inherit}
+.evf textarea{min-height:70px}.evrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.evc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.evc h4{font-size:1rem}.evc small{color:var(--muted)}.evc .ppl{margin-top:8px;font-size:.84rem;border-top:1px solid var(--line);padding-top:8px}
+.evc .ppl div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .fbtop{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:.88rem}
 .fbtop h4{font-size:.8rem;color:var(--muted);margin:8px 0 6px;text-transform:uppercase;letter-spacing:.05em}.fbtop h4:first-child{margin-top:0}
 .fbtop span{display:inline-block;background:#0e0e10;border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;font-size:.8rem}.fbtop span b{color:#4be0a0}
@@ -178,6 +183,7 @@ a{color:inherit}
     <button data-m="stock">Stock</button>
     <button data-m="customers">Customers</button>
     <button data-m="feedback">Feedback</button>
+    <button data-m="events">Events</button>
   </nav>
 
   <div id="ordersView">
@@ -250,6 +256,24 @@ a{color:inherit}
     <p class="empty" id="cuEmpty" hidden>No customers yet.</p>
   </div>
 
+  <!-- EVENTS -->
+  <div id="eventsView" hidden>
+    <div class="shopbox" style="display:block">
+      <b>Add an event</b>
+      <div class="evf">
+        <input id="evTitle" placeholder="Event name, e.g. Junk Fest 2" maxlength="60">
+        <div class="evrow"><input id="evDate" type="date"><input id="evTime" placeholder="Time, e.g. 12:00 till late" maxlength="40"></div>
+        <input id="evVenue" placeholder="Where it is" maxlength="120">
+        <textarea id="evDesc" placeholder="A short description" maxlength="300"></textarea>
+        <div class="evrow"><input id="evPrice" type="number" inputmode="numeric" min="0" placeholder="Ticket price in Rand (0 = no tickets)"><input id="evImg" placeholder="Poster file name, e.g. images/junkfest2.jpg (optional)" maxlength="80"></div>
+        <button class="primary" id="evSave" type="button">Publish event</button>
+        <p class="hint" id="evMsg"></p>
+      </div>
+    </div>
+    <div id="evList"></div>
+    <p class="empty" id="evEmpty" hidden>No events yet. Add the first one above.</p>
+  </div>
+
   <!-- FEEDBACK -->
   <div id="feedbackView" hidden>
     <div class="sum">
@@ -291,7 +315,7 @@ a{color:inherit}
   const flTag = (f) => FLC[f] ? '<span class="fl ' + FLC[f] + '">' + esc(f) + "</span>" : "";
   const waNum = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "27" + d.slice(1); return d; };
 
-  let feedback = [], fbUnsub = null, customers = [], custUnsub = null, custFirst = true, stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
+  let events = [], evUnsub = null, leads = {}, evLeadUnsubs = {}, feedback = [], fbUnsub = null, customers = [], custUnsub = null, custFirst = true, stockQ = {}, items = [], stockUnsub = null, shopUnsub = null, shopOpen = true, stFilter = "all", stQuery = "";
   let orders = [], tab = "active", unsub = null, first = true, audio = null, newSeen = 0;
 
   /* ---- login ---- */
@@ -314,6 +338,8 @@ a{color:inherit}
       if (custUnsub) { custUnsub(); custUnsub = null; }
       customers = []; custFirst = true;
       if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+      if (evUnsub) { evUnsub(); evUnsub = null; }
+      Object.keys(evLeadUnsubs).forEach((k) => evLeadUnsubs[k]()); evLeadUnsubs = {}; leads = {}; events = [];
       feedback = [];
       orders = []; first = true;
       $("#app").hidden = true; $("#outBtn").hidden = true; $("#loginBox").hidden = false;
@@ -330,6 +356,7 @@ a{color:inherit}
     startShop();
     startCustomers();
     startFeedback();
+    startEvents();
     unsub = db.collection("orders").orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
       const added = [];
       snap.docChanges().forEach((c) => { if (c.type === "added" && !first) added.push(c.doc.id); });
@@ -537,9 +564,51 @@ a{color:inherit}
     $("#stockView").hidden = b.dataset.m !== "stock";
     $("#customersView").hidden = b.dataset.m !== "customers";
     $("#feedbackView").hidden = b.dataset.m !== "feedback";
+    $("#eventsView").hidden = b.dataset.m !== "events";
     if (b.dataset.m === "customers") renderCustomers();
     if (b.dataset.m === "feedback") renderFeedback();
   });
+
+  /* ---- events (the owner adds events; customers tap interested / going) ---- */
+  function startEvents() {
+    if (evUnsub) evUnsub();
+    evUnsub = db.collection("events").orderBy("date", "desc").limit(100).onSnapshot((snap) => {
+      events = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      events.forEach((e) => {
+        if (evLeadUnsubs[e.id]) return;
+        evLeadUnsubs[e.id] = db.collection("eventLeads").where("eventId", "==", e.id).onSnapshot((s) => { leads[e.id] = s.docs.map((d) => d.data()); renderEvents(); }, () => {});
+      });
+      renderEvents();
+    }, () => {});
+  }
+  function renderEvents() {
+    $("#evEmpty").hidden = !!events.length;
+    $("#evList").innerHTML = events.map((e) => {
+      const l = (leads[e.id] || []).filter((x) => x.status === "going" || x.status === "interested");
+      const g = l.filter((x) => x.status === "going").length;
+      const open = $("#evList").querySelector('[data-pp="' + e.id + '"]:not([hidden])');
+      return '<div class="evc"><h4>' + esc(e.title) + '</h4><small>' + esc(e.date) + (e.time ? " &middot; " + esc(e.time) : "") + " &middot; " + esc(e.venue || "") + (e.price ? " &middot; Ticket R" + (e.price | 0) : " &middot; No tickets") + "</small>" +
+        '<p style="margin-top:6px"><b>' + g + "</b> going &middot; <b>" + (l.length - g) + "</b> interested</p>" +
+        '<div class="acts"><button data-evpp="' + esc(e.id) + '">Show people</button><button data-evdel="' + esc(e.id) + '">Delete event</button></div>' +
+        '<div class="ppl" data-pp="' + esc(e.id) + '"' + (open ? "" : " hidden") + ">" + (l.length ? l.map((x) => '<div><span>' + esc(x.name) + " (" + (x.status === "going" ? "going" : "interested") + ')</span><a class="wa" href="https://wa.me/' + esc(String(x.phone || "").replace(/\D/g, "")) + '" target="_blank" rel="noopener">WhatsApp</a></div>').join("") : "<small>Nobody yet.</small>") + "</div></div>";
+    }).join("");
+  }
+  $("#evList").addEventListener("click", (e) => {
+    const p = e.target.closest("[data-evpp]");
+    if (p) { const box = $("#evList").querySelector('[data-pp="' + p.dataset.evpp + '"]'); box.hidden = !box.hidden; return; }
+    const d = e.target.closest("[data-evdel]");
+    if (d && confirm("Delete this event? Customers will stop seeing it.")) db.collection("events").doc(d.dataset.evdel).delete().catch(() => alert("Could not delete. Check your internet."));
+  });
+  $("#evSave").onclick = () => {
+    const title = $("#evTitle").value.trim(), date = $("#evDate").value, msg = $("#evMsg");
+    if (title.length < 2 || !date) { msg.textContent = "Please add the event name and date."; return; }
+    const price = Math.max(0, Math.min(100000, parseInt($("#evPrice").value, 10) || 0));
+    db.collection("events").add({
+      title: title.slice(0, 60), date: date, time: $("#evTime").value.trim().slice(0, 40), venue: $("#evVenue").value.trim().slice(0, 120),
+      desc: $("#evDesc").value.trim().slice(0, 300), price: price, tickets: price > 0, image: $("#evImg").value.trim().slice(0, 80),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => { ["#evTitle", "#evDate", "#evTime", "#evVenue", "#evDesc", "#evPrice", "#evImg"].forEach((k) => { $(k).value = ""; }); msg.textContent = "Published. Customers can see it now."; }, () => { msg.textContent = "Could not save. Check your internet and try again."; });
+  };
 
   /* ---- feedback (survey answers) ---- */
   const FACE = ["", "\u{1F620}", "\u{1F641}", "\u{1F610}", "\u{1F642}", "\u{1F60D}"];

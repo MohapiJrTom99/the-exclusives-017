@@ -272,6 +272,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { lb.class
     '<p class="nd-sub">' + (me && me.name ? "Hi " + esc(String(me.name).split(" ")[0]) + ", what will it be today?" : "Fresh food from Kwa-Thema, Springs.") + "</p>" +
     (sw ? '<a class="nd-card hot" href="' + esc(sw.getAttribute("href")) + '">' + esc(sw.textContent.replace(/[→ ]/g, "").trim()) + "</a>" : "") +
     main.map((a) => '<a class="nd-card" href="' + esc(a.getAttribute("href")) + '">' + esc(a.textContent.trim()) + "</a>").join("") +
+    '<a class="nd-card" href="index.html#events" data-events>Events</a>' +
     '<button class="nd-card dark" type="button" data-survey>Tell us what you think</button>' +
     '<div class="nd-sup shut"><button type="button">Support</button><div class="nd-sl">' +
     '<a href="#faq">FAQ</a><a href="#contact">Contact us</a><a href="#contact">Find us</a><a href="policies.html?v=4">Delivery &amp; policies</a></div></div>';

@@ -519,3 +519,36 @@ body.sv-open{overflow:hidden}
 
 /* ---- handwritten style for the lines under the big headings ---- */
 .hero .lead,.b-hero .lead{font-family:'Caveat','Fredoka',cursive;font-weight:700;font-size:1.65rem;line-height:1.25;letter-spacing:.01em}
+
+/* ---- events ---- */
+.au-tile.t-events{cursor:pointer}
+.ev-thumb{position:static;align-self:flex-start;margin:0 0 12px 4px;width:110px;border-radius:10px;border:3px solid #fff;transform:rotate(-5deg);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.t-events .au-ico{display:none}
+.t-events h3{margin-top:0}
+.btn-black{background:#0b0b0b;color:#fff;border-color:#0b0b0b;margin-top:12px;align-self:flex-start;padding:10px 20px}
+.ev{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:135;display:none;align-items:flex-end;justify-content:center}
+.ev.on{display:flex}
+.ev-sheet{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:0 18px 30px}
+@media(min-width:600px){.ev{align-items:center}.ev-sheet{border-radius:24px}}
+.ev-top{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:16px 0 10px;z-index:2;border-bottom:1px solid var(--line);margin-bottom:6px}
+.ev-top h2{font-family:'Anton',sans-serif;font-weight:400;font-size:1.9rem;text-transform:uppercase}
+.ev-x{width:40px;height:40px;border-radius:999px;border:0;background:var(--black);color:#fff;font-size:1.3rem}
+.ev-h{font-family:'Anton',sans-serif;font-weight:400;font-size:1.25rem;text-transform:uppercase;letter-spacing:.04em;margin:18px 0 10px;color:var(--red)}
+.ev-card{background:var(--soft);border-radius:20px;overflow:hidden;margin-bottom:14px}
+.ev-img{display:block;width:100%;height:auto}
+.ev-b{padding:14px 16px 16px}
+.ev-b h3{font-family:'Anton',sans-serif;font-weight:400;font-size:1.6rem;text-transform:uppercase;line-height:1.1;margin:6px 0}
+.ev-tag{display:inline-block;background:#0b0b0b;color:#fff;border-radius:999px;padding:4px 12px;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.ev-tag.soon{background:var(--red)}
+.ev-card.past .ev-img{filter:saturate(.75)}
+.ev-meta{font-weight:700;font-size:.92rem;margin:4px 0}
+.ev-d{font-family:'Fredoka','Montserrat',sans-serif;font-weight:500;font-size:1rem;line-height:1.5;margin:6px 0}
+.ev-who{background:#fff;border-radius:14px;padding:10px 12px;font-size:.86rem;margin:10px 0;line-height:1.5}
+.ev-act{display:flex;gap:8px;margin-bottom:10px}
+.ev-act button{flex:1;border:2px solid var(--line);background:#fff;border-radius:999px;padding:11px 6px;font-weight:700;font-size:.85rem}
+.ev-act button.on{border-color:var(--red);background:var(--red);color:#fff}
+.ev-buy{display:block;width:100%;text-align:center;margin-bottom:6px}
+.ev-note{font-size:.76rem;color:var(--muted);margin-top:6px}
+.ev-empty{background:var(--soft);border-radius:20px;padding:22px;text-align:center}
+.ev-empty b{font-size:2.4rem;display:block}
+body.ev-open{overflow:hidden}
