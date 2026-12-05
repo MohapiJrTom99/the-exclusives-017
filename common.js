@@ -458,7 +458,13 @@ function createMenu(opts) {
       if (c.pics && !query) {
         const pr = document.createElement("div"); pr.className = "cat-pics";
         c.pics.forEach((src) => { const im2 = document.createElement("img"); im2.src = src; im2.alt = c.cat + " photo"; im2.loading = "lazy"; pr.appendChild(im2); });
+        pr.style.gridTemplateColumns = "repeat(" + Math.min(c.pics.length, 3) + ",1fr)";
         sec.appendChild(pr);
+      }
+      if (c.vid && !query) {
+        const vd = document.createElement("video"); vd.className = "cat-vid"; vd.src = c.vid[0]; vd.poster = c.vid[1];
+        vd.controls = true; vd.muted = true; vd.loop = true; vd.playsInline = true; vd.preload = "none";
+        sec.appendChild(vd);
       }
       listEl.appendChild(sec);
     });

@@ -31,7 +31,7 @@ const MENU = [
       { n: "Double Cheese Burger + Ama Fries", p: 85 },
       { n: "Double Bacon Cheese Burger + Ama Fries", p: 100 }
   ]},
-  { cat: "Chicken", flavours: true, items: [
+  { cat: "Chicken", flavours: true, pics: ["images/chicken-grill.jpg", "images/chicken-pap.jpg"], vid: ["images/chicken-1.mp4", "images/chicken-1-poster.jpg"], items: [
       { n: "Quarter Chicken + Ama Fries", p: 60 },
       { n: "Quarter Chicken + Pap + 2 Sides", p: 65 },
       { n: "Half Chicken + Ama Fries", p: 80 },
