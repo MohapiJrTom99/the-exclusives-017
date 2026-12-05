@@ -55,8 +55,23 @@
   window.exOrders = {
     notify: notify,
     /* saves a customer who registered; the phone number is the record's id, so the same person is only listed once */
+    /* log-in key: a fingerprint of phone + email, so a returning customer can log in on any browser */
+    keyId: function (phone, email) {
+      var txt = new TextEncoder().encode("ex017login|" + String(phone).replace(/\D/g, "") + "|" + String(email).trim().toLowerCase());
+      return crypto.subtle.digest("SHA-256", txt).then(function (b) {
+        return Array.from(new Uint8Array(b)).slice(0, 20).map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+      });
+    },
+    findCustomer: function (phone, email) {
+      return window.exOrders.keyId(phone, email).then(function (id) {
+        return db.collection("customerKeys").doc(id).get().then(function (s) { return s.exists ? { name: String(s.data().name || "") } : null; });
+      });
+    },
     registerCustomer: function (c) {
       try {
+        window.exOrders.keyId(c.phone, c.email).then(function (id) {
+          db.collection("customerKeys").doc(id).set({ name: String(c.name || "").slice(0, 80), createdAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
+        });
         return db.collection("customers").doc(String(c.phone)).set({
           name: String(c.name || "").slice(0, 80),
           phone: String(c.phone || "").slice(0, 15),

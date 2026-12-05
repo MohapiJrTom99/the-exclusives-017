@@ -657,10 +657,29 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
       snap.docChanges().forEach((c) => { if (c.type === "added" && !custFirst) fresh.push(c.doc.id); });
       customers = snap.docs.map((d) => Object.assign({ id: d.id }, d.data({ serverTimestamps: "estimate" })));
       renderCustomers();
+      syncKeys();
       if (fresh.length) { const c = customers.find((x) => x.id === fresh[0]); toastNow("New customer: " + (c ? c.name : "someone registered")); }
       custFirst = false;
     }, () => {});
   }
+  /* lets returning customers log in on any browser: one small key per customer (made once) */
+  let keysBusy = false;
+  async function syncKeys() {
+    if (keysBusy) return; keysBusy = true;
+    try {
+      let done = []; try { done = JSON.parse(localStorage.getItem("exKeysDone") || "[]"); } catch (e) {}
+      for (const c of customers) {
+        if (!c.phone || !c.email || done.includes(c.phone)) continue;
+        const id = await window.keyIdOf(c.phone, c.email);
+        const ref = db.collection("customerKeys").doc(id);
+        const s = await ref.get();
+        if (!s.exists) await ref.set({ name: String(c.name || "").slice(0, 80), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        done.push(c.phone);
+        try { localStorage.setItem("exKeysDone", JSON.stringify(done)); } catch (e) {}
+      }
+    } catch (e) {} finally { keysBusy = false; }
+  }
+  window.keyIdOf = (phone, email) => crypto.subtle.digest("SHA-256", new TextEncoder().encode("ex017login|" + String(phone).replace(/\D/g, "") + "|" + String(email).trim().toLowerCase())).then((b) => Array.from(new Uint8Array(b)).slice(0, 20).map((x) => ("0" + x.toString(16)).slice(-2)).join(""));
   function custStats() {
     const m = {};
     orders.forEach((o) => {
@@ -707,6 +726,8 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     const b = e.target.closest("button[data-cdel]"); if (!b) return;
     const c = customers.find((x) => x.id === b.dataset.cdel); if (!c) return;
     if (!confirm("Delete " + c.name + " from the customer list? Their past orders stay.")) return;
+    if (c.phone && c.email && window.keyIdOf) window.keyIdOf(c.phone, c.email).then((k) => db.collection("customerKeys").doc(k).delete()).catch(() => {});
+    try { const d = JSON.parse(localStorage.getItem("exKeysDone") || "[]").filter((p) => p !== c.phone); localStorage.setItem("exKeysDone", JSON.stringify(d)); } catch (e) {}
     db.collection("customers").doc(c.id).delete().catch(() => alert("Could not delete. Check your internet and try again."));
   });
   $("#cuExport").addEventListener("click", () => {

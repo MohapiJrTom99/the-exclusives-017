@@ -574,6 +574,13 @@ const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
       '<img class="reg-logo" src="images/logo-white.png" alt="The Exclusives 017">' +
       '<h2 id="regTitle">Welcome</h2>' +
       '<p class="reg-sub">Register once and ordering is quicker every time. It takes 20 seconds.</p>' +
+      '<form id="logForm" novalidate hidden>' +
+        '<label for="logPhone">Phone / WhatsApp number</label><input id="logPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 082 123 4567">' +
+        '<label for="logEmail">Email address</label><input id="logEmail" type="email" autocomplete="email" maxlength="120" placeholder="The email you registered with">' +
+        '<p class="reg-err" id="logErr" role="alert"></p>' +
+        '<button class="reg-btn" id="logBtn" type="submit">Log in &amp; continue</button>' +
+        '<button class="reg-alt" id="toReg" type="button">New here? Register</button>' +
+      '</form>' +
       '<form id="regForm" novalidate>' +
         '<label for="regName">Your name</label><input id="regName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Thabo Mokoena">' +
         '<label for="regPhone">Phone / WhatsApp number</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 082 123 4567">' +
@@ -581,12 +588,44 @@ const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
         '<label class="reg-ok"><input id="regOk" type="checkbox"> <span>I agree that The Exclusives 017 may keep these details and contact me about my orders. <a href="policies.html?v=4#privacy" target="_blank" rel="noopener">Privacy</a></span></label>' +
         '<p class="reg-err" id="regErr" role="alert"></p>' +
         '<button class="reg-btn" id="regBtn" type="submit">Register &amp; continue</button>' +
+        '<button class="reg-alt" id="toLog" type="button">Already registered? Log in</button>' +
       '</form>' +
     '</div>';
   document.body.appendChild(g);
   document.documentElement.classList.add("reg-lock");
   setTimeout(() => { try { $("#regName").focus(); } catch (e) {} }, 100);
 
+  const mode = (login) => {
+    $("#logForm").hidden = !login; $("#regForm").hidden = login;
+    $("#regTitle").textContent = login ? "Welcome back" : "Welcome";
+    g.querySelector(".reg-sub").textContent = login ? "Log in with the phone number and email you registered with." : "Register once and ordering is quicker every time. It takes 20 seconds.";
+    try { (login ? $("#logPhone") : $("#regName")).focus(); } catch (e) {}
+  };
+  $("#toLog").onclick = () => mode(true);
+  $("#toReg").onclick = () => mode(false);
+  $("#logForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("#logErr"), btn = $("#logBtn");
+    const phone = normPhone($("#logPhone").value), email = $("#logEmail").value.trim();
+    if (phone.length < 9 || phone.length > 15) { err.textContent = "Please type the phone number you registered with."; $("#logPhone").focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "Please type the email you registered with."; $("#logEmail").focus(); return; }
+    err.textContent = ""; btn.disabled = true; btn.textContent = "Checking...";
+    let tries = 0, found = null, ok = false;
+    while (tries++ < 30) {
+      if (window.exOrders && window.exOrders.findCustomer) {
+        try { found = await Promise.race([window.exOrders.findCustomer(phone, email), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 10000))]); ok = true; } catch (e) { ok = false; }
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    btn.disabled = false; btn.textContent = "Log in & continue";
+    if (!ok) { err.textContent = "We could not check right now. Check your internet and try again."; return; }
+    if (!found) { err.textContent = "We could not find that phone number and email together. Check them, or tap Register below."; return; }
+    const c = { name: found.name || "Customer", phone: phone, email: email };
+    store(c); fillCheckout();
+    g.remove(); document.documentElement.classList.remove("reg-lock");
+    toast("Welcome back, " + c.name.split(" ")[0] + "!");
+  });
   $("#regForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const err = $("#regErr"), btn = $("#regBtn");
