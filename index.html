@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;600;700&family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -108,7 +108,7 @@
       <div class="au-tile t-photo" style="--bg:url('images/bakery-tray.jpg')"><span class="au-no">01</span><h3>Fresh bread, daily</h3><p>Baked from the early hours, every morning.</p></div>
       <div class="au-tile t-photo" style="--bg:url('images/kota-kitchen.jpg')"><span class="au-no">02</span><h3>Loaded kotas</h3><p>Stacked, toasted and saucy. From R40.</p></div>
       <div class="au-tile t-photo" style="--bg:url('images/fries-1.jpg')"><span class="au-no">03</span><h3>Ama-fries</h3><p>Loaded with cheese, sausage and sauces.</p></div>
-      <div class="au-tile t-photo" style="--bg:url('images/drinks.jpg')"><span class="au-no">04</span><h3>Cocktails &amp; mocktails</h3><p>Cold, fresh and made to sip. Mocktails R35, cocktails R45.</p></div>
+      <div class="au-tile t-photo" style="--bg:url('images/cocktail-1.jpg')"><span class="au-no">04</span><h3>Cocktails &amp; mocktails</h3><p>Cold, fresh and made to sip. Mocktails R35, cocktails R45.</p></div>
       <div class="au-tile t-gold t-events" data-events role="button" tabindex="0"><span class="au-no">05</span>
         <img class="ev-thumb" src="images/junk-fest-2026.jpg" alt="Junk Fest poster" loading="lazy">
         <span class="au-ico">&#127881;</span><h3>Events &amp; weekend vibes</h3>
@@ -129,10 +129,10 @@
 <!-- TWO KITCHENS -->
 <section class="section promo" id="promo">
   <h2 class="title">PACKED <span>FRESH</span></h2>
-  <p class="sub" style="text-align:center">A quick look at our packed orders and fresh mocktails.</p>
+  <p class="sub" style="text-align:center">A quick look at our packed orders, fresh mocktails and cocktails.</p>
   <div class="promo-wrap">
     <video id="promoVid" class="promo-vid" poster="images/promo-poster.jpg" muted loop playsinline preload="none" aria-label="The Exclusives 017 packed orders">
-      <source data-src="video/exclusives-promo-30.mp4" type="video/mp4">
+      <source data-src="video/exclusives-promo-v3.mp4" type="video/mp4">
     </video>
     <button class="promo-snd" id="promoSnd" type="button" aria-label="Turn sound on">&#128263; Tap for sound</button>
   </div>
@@ -188,6 +188,9 @@
   <h2 class="title">FROM OUR <span>KITCHEN</span></h2>
   <p class="sub">Tap a photo to enlarge it.</p>
   <div class="gallery" id="galleryGrid">
+    <img src="images/cocktail-1.jpg" alt="Flavoured cocktail with the Exclusives sticker" loading="lazy">
+    <img src="images/cocktail-2.jpg" alt="Two fresh flavoured cocktails with strawberries" loading="lazy">
+    <img src="images/cocktail-3.jpg" alt="Pink flavoured mocktail" loading="lazy">
     <img src="images/kota-1.jpg" alt="Kota stacked with rib burger, egg and cheese" loading="lazy">
     <img src="images/kota-kitchen.jpg" alt="Stacked kota with egg and cheese" loading="lazy">
     <img src="images/fries-1.jpg" alt="Cheese Boys loaded chips with sausage, cheese and onion" loading="lazy">
@@ -415,8 +418,8 @@
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script defer src="orders.js?v=4"></script>
-<script src="common.js?v=6"></script>
-<script src="app.js?v=4"></script>
+<script src="common.js?v=7"></script>
+<script src="app.js?v=5"></script>
 <script src="events.js?v=1"></script>
 </body>
 </html>

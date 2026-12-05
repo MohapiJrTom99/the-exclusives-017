@@ -455,6 +455,11 @@ function createMenu(opts) {
         else addBtn.onclick = () => addToCart(it.cartName || it.n, it.p, picker ? picker.get() : "");
         grid.appendChild(row);
       });
+      if (c.pics && !query) {
+        const pr = document.createElement("div"); pr.className = "cat-pics";
+        c.pics.forEach((src) => { const im2 = document.createElement("img"); im2.src = src; im2.alt = c.cat + " photo"; im2.loading = "lazy"; pr.appendChild(im2); });
+        sec.appendChild(pr);
+      }
       listEl.appendChild(sec);
     });
     noRes.hidden = shown > 0;
