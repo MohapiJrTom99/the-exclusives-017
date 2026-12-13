@@ -607,6 +607,7 @@ const showPhone = (p) => (/^27\d{9}$/.test(p) ? "0" + p.slice(2) : p);
     g.querySelector(".reg-sub").textContent = login ? "Log in with the phone number and email you registered with." : "Register once and ordering is quicker every time. It takes 20 seconds.";
     try { (login ? $("#logPhone") : $("#regName")).focus(); } catch (e) {}
   };
+  if (/[?&]mode=login/.test(location.search)) mode(true);
   $("#toLog").onclick = () => mode(true);
   $("#toReg").onclick = () => mode(false);
   $("#logForm").addEventListener("submit", async (ev) => {
