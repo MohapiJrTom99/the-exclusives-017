@@ -157,6 +157,10 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
   #slip .big{font-size:20px;font-weight:800;text-align:center}
 }
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#000;font-weight:700;padding:12px 18px;border-radius:999px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.chips2{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.chips2 button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 16px;font-weight:700}.chips2 button.on{background:var(--red);border-color:var(--red)}
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}.sbox h3{font-size:.95rem;margin-bottom:8px}.sbox ol,.sbox ul{list-style:none;padding:0;margin:0}.sbox li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.sbox li:last-child{border:0}.sbox li span:first-child{overflow-wrap:anywhere}.sbox li b{white-space:nowrap}
+.alertbox{border-color:#7a2a2a;background:#201313}.alertbox.good{border-color:#1f7a50;background:#10281d}.sums2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}.sums2 div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.sums2 b{display:block;font-size:1.3rem}.sums2 small{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.sacts{display:flex;gap:8px;flex-wrap:wrap}.sacts button{flex:1 0 auto;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:12px;font-weight:700}.sacts button.red{background:var(--red);border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -185,6 +189,7 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     <button data-m="stock">Stock</button>
     <button data-m="customers">Customers</button>
     <button data-m="feedback">Feedback</button>
+    <button data-m="summary">Summary</button>
     <button data-m="events">Events</button>
   </nav>
 
@@ -274,6 +279,22 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     </div>
     <div id="evList"></div>
     <p class="empty" id="evEmpty" hidden>No events yet. Add the first one above.</p>
+  </div>
+
+  <!-- SUMMARY -->
+  <div id="summaryView" hidden>
+    <div class="chips2" id="sumChips"><button data-p="today" class="on">Today</button><button data-p="yesterday">Yesterday</button><button data-p="week">Last 7 days</button><button data-p="month">This month</button></div>
+    <div class="sums2">
+      <div><b id="suOrders">0</b><small>Orders</small></div>
+      <div><b id="suMoney">R0</b><small>Sales</small></div>
+      <div><b id="suAvg">R0</b><small>Average order</small></div>
+      <div><b id="suUnpaid">R0</b><small>Still to be paid</small></div>
+    </div>
+    <div class="sbox alertbox" id="suStockBox"><h3>Stock alerts</h3><div id="suStock"></div></div>
+    <div class="sbox"><h3>Best sellers</h3><ol id="suBest"></ol></div>
+    <div class="sbox"><h3>How orders came in</h3><ul id="suSplit"></ul></div>
+    <div class="sacts"><button class="red" id="suPhone" type="button">Send summary to my phone</button><button id="suWa" type="button">Share on WhatsApp</button><button id="suCopy" type="button">Copy</button></div>
+    <p class="hint" id="suNote"></p>
   </div>
 
   <!-- FEEDBACK -->
@@ -404,6 +425,7 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
   function render(fresh) {
     fresh = fresh || [];
     if (!$("#customersView").hidden) renderCustomers();
+    if (!$("#summaryView").hidden) renderSummary();
     const todayStr = new Date().toDateString();
     const isToday = (o) => o.createdAt && o.createdAt.toDate && o.createdAt.toDate().toDateString() === todayStr;
     const todays = orders.filter((o) => isToday(o) && o.status !== "cancelled");
@@ -486,7 +508,7 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
       .then((t) => {
         const seen = {};
         items = parseMenu(t[0], "Eats").concat(parseMenu(t[1], "Bakery")).filter((i) => { i.id = sid(i.key); return !seen[i.id] && (seen[i.id] = 1); });
-        renderStock();
+        renderStock(); stockWatch();
       }).catch(() => { $("#stEmpty").hidden = false; $("#stEmpty").textContent = "Could not load the menu. Check your internet and refresh."; });
   }
   function startStock() {
@@ -494,6 +516,8 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     if (stockUnsub) stockUnsub();
     stockUnsub = stockRef().onSnapshot((s) => {
       stockQ = (s.exists && s.data().qty) || {};
+      stockWatch();
+      if (!$("#summaryView").hidden) renderSummary();
       if (!document.activeElement || document.activeElement.tagName !== "INPUT" || document.activeElement.id === "stSearch") renderStock();
       else renderCounts();
     }, () => {});
@@ -559,6 +583,102 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     document.querySelectorAll("#stChips button").forEach((x) => x.classList.toggle("on", x === b));
     renderStock();
   });
+
+  /* ---- daily summary + stock alerts (no AI, no server) ---- */
+  let sumP = "today", prevQ = null;
+  const LOW = 5;
+  const dayStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  function range() {
+    const t0 = dayStart(new Date()), D = 86400000;
+    if (sumP === "yesterday") return [new Date(t0 - D), t0, "Yesterday"];
+    if (sumP === "week") return [new Date(t0 - 6 * D), new Date(t0.getTime() + D), "Last 7 days"];
+    if (sumP === "month") return [new Date(t0.getFullYear(), t0.getMonth(), 1), new Date(t0.getTime() + D), "This month"];
+    return [t0, new Date(t0.getTime() + D), "Today"];
+  }
+  function summaryData() {
+    const r = range();
+    const list = orders.filter((o) => { const d = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : null; return d && d >= r[0] && d < r[1] && o.status !== "cancelled"; });
+    const sales = list.reduce((a, o) => a + (o.total || 0), 0);
+    const unpaid = list.filter((o) => !o.paid && o.payMethod !== "collect").reduce((a, o) => a + (o.total || 0), 0);
+    const cash = list.filter((o) => o.payMethod === "collect").reduce((a, o) => a + (o.total || 0), 0);
+    const sold = {}, tips = list.reduce((a, o) => a + (o.items || []).filter((i) => i.n === "Tip").reduce((b, i) => b + (i.c || 0) * (i.q || 1), 0), 0);
+    list.forEach((o) => (o.items || []).forEach((i) => { if (i.n !== "Tip") sold[i.n] = (sold[i.n] || 0) + (i.q | 0); }));
+    const best = Object.keys(sold).map((n) => [n, sold[n]]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const deliv = list.filter((o) => o.mode === "Delivery").length;
+    const online = list.filter((o) => o.payMethod === "online").length;
+    return { r, list, sales, unpaid, cash, tips, best, deliv, coll: list.length - deliv, online, collect: list.length - online, sold };
+  }
+  function stockLists() {
+    const out = [], low = [];
+    items.forEach((i) => { const n = qOf(i); if (n === 0) out.push(i); else if (n !== null && n <= LOW) low.push([i, n]); });
+    return { out, low };
+  }
+  function summaryText() {
+    const d = summaryData(), s = stockLists();
+    const day = d.r[0].toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long" });
+    let t = "The Exclusives 017 - " + d.r[2] + (sumP === "today" || sumP === "yesterday" ? " (" + day + ")" : "") + "\n";
+    t += d.list.length + " orders, sales " + money(d.sales) + (d.list.length ? " (average " + money(Math.round(d.sales / d.list.length)) + ")" : "") + "\n";
+    if (d.unpaid) t += "Still to be paid online: " + money(d.unpaid) + "\n";
+    if (d.tips) t += "Tips: " + money(d.tips) + "\n";
+    if (d.best.length) t += "\nBest sellers:\n" + d.best.map((b, i) => (i + 1) + ". " + b[0] + " x" + b[1]).join("\n") + "\n";
+    if (s.out.length || s.low.length) t += "\nStock:\n" + (s.out.length ? "Sold out: " + s.out.map((i) => i.label).join(", ") + "\n" : "") + (s.low.length ? "Running low: " + s.low.map((x) => x[0].label + " (" + x[1] + ")").join(", ") + "\n" : "");
+    return t.trim();
+  }
+  function renderSummary() {
+    const d = summaryData(), s = stockLists();
+    $("#suOrders").textContent = d.list.length;
+    $("#suMoney").textContent = money(d.sales);
+    $("#suAvg").textContent = d.list.length ? money(Math.round(d.sales / d.list.length)) : "R0";
+    $("#suUnpaid").textContent = money(d.unpaid);
+    const box = $("#suStockBox");
+    const none = !items.length ? "Stock list is loading..." : "";
+    let h = "";
+    if (s.out.length) h += "<b>Sold out</b><ul>" + s.out.map((i) => "<li><span>" + esc(i.label) + "</span><b>0</b></li>").join("") + "</ul>";
+    if (s.low.length) h += "<b>Running low (" + LOW + " or fewer)</b><ul>" + s.low.map((x) => "<li><span>" + esc(x[0].label) + "</span><b>" + x[1] + "</b></li>").join("") + "</ul>";
+    if (!h) h = none || "Nothing is low or sold out. Items with no number set are not tracked.";
+    box.className = "sbox alertbox" + (s.out.length || s.low.length ? "" : " good");
+    $("#suStock").innerHTML = h;
+    $("#suBest").innerHTML = d.best.length ? d.best.map((b, i) => "<li><span>" + (i + 1) + ". " + esc(b[0]) + "</span><b>" + b[1] + " sold</b></li>").join("") : '<li><span>No orders in this period yet.</span></li>';
+    $("#suSplit").innerHTML = "<li><span>Delivery</span><b>" + d.deliv + "</b></li><li><span>Collection</span><b>" + d.coll + "</b></li><li><span>Paid online</span><b>" + d.online + "</b></li><li><span>Pay on collection or delivery</span><b>" + d.collect + "</b></li>" + (d.cash ? "<li><span>Cash to collect</span><b>" + money(d.cash) + "</b></li>" : "") + (d.tips ? "<li><span>Tips</span><b>" + money(d.tips) + "</b></li>" : "");
+    $("#suNote").textContent = "Sales count every order that was not cancelled. Based on the latest 200 orders" + (orders.length >= 200 ? " (older orders are not included)." : ".");
+  }
+  $("#sumChips").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    sumP = b.dataset.p; document.querySelectorAll("#sumChips button").forEach((x) => x.classList.toggle("on", x === b)); renderSummary();
+  });
+  function ntfyPost(title, body, prio, tags) {
+    const t = window.NTFY_TOPIC; if (!t) return Promise.reject();
+    return fetch("https://ntfy.sh/" + encodeURIComponent(t), { method: "POST", headers: { "Title": title, "Priority": prio || "default", "Tags": tags || "bar_chart", "Click": location.href }, body: body });
+  }
+  function msg2(m) { const el = $("#toast"); el.textContent = m; el.hidden = false; setTimeout(() => { el.hidden = true; }, 3500); }
+  $("#suPhone").onclick = () => ntfyPost("Sales summary", summaryText()).then((r) => msg2(r.ok ? "Summary sent to your phone." : "Could not send.")).catch(() => msg2("Phone alerts are not set up yet. Use the Phone alerts box on the Orders tab."));
+  $("#suWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(summaryText()), "_blank");
+  $("#suCopy").onclick = () => { const t = summaryText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => msg2("Copied.")).catch(() => { prompt("Copy this text:", t); }); };
+
+  /* automatic phone alert when an item sells out or runs low (works while the admin page is open) */
+  function stockWatch() {
+    if (!items.length) return;
+    const now = {}; items.forEach((i) => { now[i.id] = qOf(i); });
+    if (prevQ) {
+      const day = new Date().toDateString(); let sent = {};
+      try { sent = JSON.parse(localStorage.getItem("exStockAlerts") || "{}"); } catch (e) {}
+      if (sent.day !== day) sent = { day: day, k: {} };
+      const outs = [], lows = [];
+      items.forEach((i) => {
+        const a = prevQ[i.id], b = now[i.id];
+        if (b === null || a === undefined) return;
+        if (b === 0 && a !== 0 && !sent.k[i.id + ":0"]) { outs.push(i.label); sent.k[i.id + ":0"] = 1; }
+        else if (b > 0 && b <= LOW && (a === null || a > LOW) && !sent.k[i.id + ":l"]) { lows.push(i.label + " (" + b + ")"); sent.k[i.id + ":l"] = 1; }
+      });
+      if (outs.length || lows.length) {
+        try { localStorage.setItem("exStockAlerts", JSON.stringify(sent)); } catch (e) {}
+        const body = (outs.length ? "Sold out: " + outs.join(", ") + "\n" : "") + (lows.length ? "Running low: " + lows.join(", ") : "");
+        ntfyPost("Stock alert", body.trim(), "high", "warning").catch(() => {});
+        msg2("Stock alert: " + (outs.length ? outs.length + " sold out" : "") + (outs.length && lows.length ? ", " : "") + (lows.length ? lows.length + " running low" : ""));
+      }
+    }
+    prevQ = now;
+  }
   $("#mtabs").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-m]"); if (!b) return;
     document.querySelectorAll("#mtabs button").forEach((x) => x.classList.toggle("on", x === b));
@@ -567,6 +687,8 @@ html,body{overflow-x:hidden}.wrap>*{min-width:0}
     $("#customersView").hidden = b.dataset.m !== "customers";
     $("#feedbackView").hidden = b.dataset.m !== "feedback";
     $("#eventsView").hidden = b.dataset.m !== "events";
+    $("#summaryView").hidden = b.dataset.m !== "summary";
+    if (b.dataset.m === "summary") renderSummary();
     if (b.dataset.m === "customers") renderCustomers();
     if (b.dataset.m === "feedback") renderFeedback();
   });
